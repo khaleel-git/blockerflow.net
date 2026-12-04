@@ -1,5 +1,6 @@
 import type { VideoKey } from './videos'
 import { MAC_DOWNLOAD_URL } from './site'
+import { WINDOWS_UNINSTALL_ARTICLE } from './articleWindowsUninstall'
 
 /** A highlighted warning with one command to copy, for a step many readers will hit. */
 export interface ArticleNotice {
@@ -1374,6 +1375,7 @@ export const ARTICLES: Article[] = [
       'how-to-stop-uninstalling-your-porn-blocker',
     ],
   },
+  WINDOWS_UNINSTALL_ARTICLE,
 ]
 
 export function getArticle(slug: string): Article | undefined {

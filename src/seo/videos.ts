@@ -257,6 +257,16 @@ const DATA = {
       'A narrated walkthrough: switch on Block X / Twitter Videos in the Social Blocking card, while text posts and pictures keep opening.',
     durationSeconds: 35,
   },
+  windowsUninstallDemo: {
+    src: '/assets/videos/windows-uninstall.mp4',
+    poster: '/assets/videos/windows-uninstall.jpg',
+    name: 'Blockerflow for Windows: uninstalled from Start, back in seconds',
+    description:
+      'A narrated demo on Windows 11: Blockerflow is uninstalled from the Start menu with Uninstall protection on, and installs itself again from the Microsoft Store 11 seconds later with its streak and settings.',
+    durationSeconds: 36,
+    landscape: true,
+    youtube: 'https://www.youtube.com/watch?v=ftd7SEPm6NM',
+  },
 } satisfies Record<string, DemoVideoInfo>
 
 export type VideoKey = keyof typeof DATA
