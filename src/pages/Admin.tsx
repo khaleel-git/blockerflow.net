@@ -598,6 +598,160 @@ function ReportsTab({ api, user, onOpenUser }: { api: AdminApi; user: DashboardU
   )
 }
 
+
+// Support mail (owner, 2026-12-07; server: backend/functions/lib/supportMail.js). Gemini drafts a reply to
+// each new mail to support@, scheduled for the next 08:00 Berlin; here the owner reads, edits,
+// reschedules, sends now or cancels. Replies go out from support@blockerflow.net.
+interface InboxMail { id: string; fromAddress: string; fromName: string; subject: string; text: string; dateMs: number | null; status: string; replyId: string | null; draftReason: string; attachments: { name: string; type: string; size: number }[]; messageId: string | null }
+interface OutboxReply { id: string; to: string; subject: string; body: string; inReplyTo: string | null; status: string; sendAtMs: number | null; sentAtMs: number | null; by: string; reason: string; error: string; sourceIds: string[] }
+interface MailData { inbox: InboxMail[]; outbox: OutboxReply[]; brief: string; syncedAtMs: number | null; nextSendAtMs: number }
+
+const fmtTime = (ms: number | null) => (ms ? new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
+const toLocalInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+const fromLocalInput = (v: string) => new Date(v).getTime()
+/** Who a reply goes to: the reporter named in a report-button mail, else the sender (in the thread). */
+export function replyFor(m: InboxMail): { to: string; subject: string; inReplyTo: string | null } {
+  const reporter = /^\s*(\S+@\S+\.\S+)\s+reports a wrong block/m.exec(m.text)?.[1]
+  if (m.fromAddress.startsWith('noreply@blockerflow.net') && reporter) return { to: reporter.toLowerCase(), subject: 'Re: Your Blockerflow report', inReplyTo: null }
+  return { to: m.fromAddress, subject: /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject || 'Blockerflow support'}`, inReplyTo: m.messageId }
+}
+const MAIL_STATUS: Record<string, string> = {
+  new: 'bg-amber-100 text-amber-800', drafted: 'bg-blue-100 text-blue-800', done: 'bg-green-100 text-green-800', ignored: 'bg-black/5 text-ink-muted', old: 'bg-black/5 text-ink-muted',
+  scheduled: 'bg-blue-100 text-blue-800', draft: 'bg-amber-100 text-amber-800', sent: 'bg-green-100 text-green-800', failed: 'bg-red-100 text-red-700', cancelled: 'bg-black/5 text-ink-muted',
+}
+const Pill = ({ s }: { s: string }) => <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-medium', MAIL_STATUS[s] ?? 'bg-black/5')}>{s}</span>
+
+function ReplyEditor({ reply, source, onSave, onSendNow, onCancel, busy }: {
+  reply: Partial<OutboxReply> & { to: string; subject: string; body: string }; source: InboxMail[]; busy: boolean
+  onSave: (r: { to: string; subject: string; body: string; sendAtMs: number | null; status: 'scheduled' | 'draft' }) => void
+  onSendNow?: () => void; onCancel?: () => void
+}) {
+  const [to, setTo] = useState(reply.to)
+  const [subject, setSubject] = useState(reply.subject)
+  const [body, setBody] = useState(reply.body)
+  const [when, setWhen] = useState(reply.sendAtMs ? toLocalInput(reply.sendAtMs) : '')
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-xs text-ink-muted">To<input aria-label="To" className="mt-0.5 w-full rounded-xl border border-outline bg-bg px-3 py-1.5 text-sm text-ink" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="text-xs text-ink-muted">Send at (blank = next 08:00)<input aria-label="Send at" type="datetime-local" className="mt-0.5 w-full rounded-xl border border-outline bg-bg px-3 py-1.5 text-sm text-ink" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
+      </div>
+      <label className="block text-xs text-ink-muted">Subject<input aria-label="Subject" className="mt-0.5 w-full rounded-xl border border-outline bg-bg px-3 py-1.5 text-sm text-ink" value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+      <textarea aria-label="Message" rows={Math.min(14, Math.max(6, body.split('\n').length + 1))} className="w-full rounded-xl border border-outline bg-bg px-3 py-2 font-sans text-sm text-ink" value={body} onChange={(e) => setBody(e.target.value)} />
+      {source.length > 0 && (
+        <details className="rounded-xl bg-bg px-3 py-2 text-sm">
+          <summary className="cursor-pointer text-ink-muted">Answers {source.length === 1 ? 'this mail' : `${source.length} mails`}</summary>
+          {source.map((m) => <p key={m.id} className="mt-2 whitespace-pre-wrap break-words text-ink">{m.fromName || m.fromAddress}: {m.subject}{'\n'}{m.text}</p>)}
+        </details>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Btn disabled={busy} onClick={() => onSave({ to, subject, body, sendAtMs: when ? fromLocalInput(when) : null, status: 'scheduled' })}>Save &amp; schedule</Btn>
+        <Btn tone="outline" disabled={busy} onClick={() => onSave({ to, subject, body, sendAtMs: null, status: 'draft' })}>Keep as draft</Btn>
+        {onSendNow && <Btn tone="outline" disabled={busy} onClick={onSendNow}>Send now</Btn>}
+        {onCancel && <Btn tone="danger" disabled={busy} onClick={onCancel}>Don't send</Btn>}
+      </div>
+    </div>
+  )
+}
+
+function MailTab({ api, user }: { api: AdminApi; user: DashboardUser }) {
+  const [data, setData] = useState<MailData | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [view, setView] = useState<'queue' | 'inbox' | 'sent' | 'brief'>('queue')
+  const [busy, setBusy] = useState(false)
+  const [writing, setWriting] = useState<string | null>(null)
+  const [brief, setBrief] = useState('')
+  const load = useCallback(() => api.adminApi<MailData>(user, { op: 'mailList' }).then((d) => { setData(d); setBrief(d.brief) }).catch((e) => setErr(String(e.message))), [api, user])
+  useEffect(() => { void load() }, [load])
+  const call = async (body: Record<string, unknown>) => {
+    setBusy(true); setErr(null)
+    try { await api.adminApi(user, body); await load(); return true } catch (e) { setErr(String((e as Error).message)); return false } finally { setBusy(false) }
+  }
+  if (!data) return err ? <p role="alert" className="mt-4 text-red-700">{err}</p> : <p className="mt-4 text-ink-muted">Loading mail…</p>
+  const byId = Object.fromEntries(data.inbox.map((m) => [m.id, m]))
+  const queue = data.outbox.filter((r) => ['scheduled', 'draft', 'failed'].includes(r.status)).sort((a, b) => (a.sendAtMs ?? 9e15) - (b.sendAtMs ?? 9e15))
+  const sent = data.outbox.filter((r) => r.status === 'sent' || r.status === 'cancelled')
+  const fresh = data.inbox.filter((m) => m.status === 'new').length
+  const views = { queue: `To send ${queue.length}`, inbox: `Inbox${fresh ? ` · ${fresh} new` : ''}`, sent: `Sent ${sent.filter((r) => r.status === 'sent').length}`, brief: 'Support brief' }
+  return (
+    <div className="mt-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Mail views">
+          {(Object.keys(views) as (keyof typeof views)[]).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+              className={cx('rounded-full border px-3 py-1 text-sm', view === v ? 'border-ink bg-ink text-white' : 'border-outline bg-surface text-ink-muted hover:bg-primary-bg')}>{views[v]}</button>
+          ))}
+        </div>
+        <p className="flex items-center gap-3 text-xs text-ink-muted">
+          <span>Checked {data.syncedAtMs ? fmtTime(data.syncedAtMs) : 'never'} · next send {fmtTime(data.nextSendAtMs)}</span>
+          <Btn tone="outline" disabled={busy} onClick={() => call({ op: 'mailSync' })}>Check mail now</Btn>
+        </p>
+      </div>
+      {err && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{err}</p>}
+
+      {view === 'queue' && (queue.length === 0
+        ? <p className="rounded-3xl bg-surface p-6 text-center text-ink-muted">Nothing waiting to be sent.</p>
+        : queue.map((r) => (
+          <article key={r.id} className="rounded-3xl bg-surface p-5 sm:p-6" aria-label={`Reply to ${r.to}`}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-ink"><span className="font-semibold">{r.to}</span>{r.sendAtMs && r.status === 'scheduled' && <span className="text-ink-muted"> · {fmtTime(r.sendAtMs)}</span>}</p>
+              <span className="flex items-center gap-2 text-xs text-ink-muted">{r.by}<Pill s={r.status} /></span>
+            </div>
+            {r.reason && <p className="mb-2 text-xs text-ink-muted">Gemini: {r.reason}</p>}
+            {r.error && <p className="mb-2 text-xs text-red-700">{r.error}</p>}
+            <ReplyEditor reply={r} source={r.sourceIds.map((id) => byId[id]).filter(Boolean)} busy={busy}
+              onSave={(x) => call({ op: 'mailSave', id: r.id, inReplyTo: r.inReplyTo, ...x })}
+              onSendNow={() => call({ op: 'mailSendNow', id: r.id })} onCancel={() => call({ op: 'mailCancel', id: r.id })} />
+          </article>
+        )))}
+
+      {view === 'inbox' && data.inbox.map((m) => (
+        <article key={m.id} className="rounded-3xl bg-surface p-5 sm:p-6" aria-label={`Mail from ${m.fromAddress}`}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="break-words font-semibold text-ink">{m.subject || '(no subject)'}</p>
+              <p className="text-xs text-ink-muted">{m.fromName ? `${m.fromName} · ` : ''}{m.fromAddress} · {fmtTime(m.dateMs)}</p>
+            </div>
+            <Pill s={m.status} />
+          </div>
+          <p className="mt-3 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-bg px-3 py-2 text-sm text-ink">{m.text}</p>
+          {m.attachments.length > 0 && <p className="mt-2 text-xs text-ink-muted">Attachments: {m.attachments.map((a) => a.name || a.type).join(', ')}{m.messageId && <> · <a className="text-primary hover:underline" target="_blank" rel="noreferrer" href={`https://mail.google.com/mail/u/0/#search/rfc822msgid:${encodeURIComponent(m.messageId.replace(/[<>]/g, ''))}`}>open in Gmail</a></>}</p>}
+          {m.draftReason && <p className="mt-2 text-xs text-ink-muted">{m.draftReason}</p>}
+          {writing === m.id
+            ? <div className="mt-4"><ReplyEditor reply={{ ...replyFor(m), body: '' }} source={[m]} busy={busy}
+                onSave={async (x) => { if (await call({ op: 'mailSave', sourceIds: [m.id], inReplyTo: replyFor(m).inReplyTo, ...x })) setWriting(null) }} onCancel={() => setWriting(null)} /></div>
+            : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {m.replyId ? <Btn tone="outline" onClick={() => setView('queue')}>See reply</Btn> : <Btn onClick={() => setWriting(m.id)}>Write reply</Btn>}
+                <Btn tone="outline" disabled={busy} onClick={() => call({ op: 'mailRedraft', id: m.id })}>Gemini draft</Btn>
+                {m.status !== 'done' && <Btn tone="outline" disabled={busy} onClick={() => call({ op: 'mailSetInbox', id: m.id, status: 'done' })}>Done</Btn>}
+                {!['ignored', 'old'].includes(m.status) && <Btn tone="outline" disabled={busy} onClick={() => call({ op: 'mailSetInbox', id: m.id, status: 'ignored' })}>Ignore</Btn>}
+              </div>
+            )}
+        </article>
+      ))}
+
+      {view === 'sent' && sent.map((r) => (
+        <article key={r.id} className="rounded-3xl bg-surface p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm"><span className="font-semibold text-ink">{r.to}</span> <span className="text-ink-muted">· {r.subject} · {fmtTime(r.sentAtMs)}</span></p>
+            <Pill s={r.status} />
+          </div>
+          <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink">{r.body}</p>
+        </article>
+      ))}
+
+      {view === 'brief' && (
+        <div className="rounded-3xl bg-surface p-5 sm:p-6">
+          <p className="mb-2 text-sm text-ink-muted">What Gemini knows when it drafts: how the apps behave, known bugs, what is fixed, standard answers. Claude keeps it current after each support check.</p>
+          <textarea aria-label="Support brief" rows={20} className="w-full rounded-xl border border-outline bg-bg px-3 py-2 font-mono text-xs text-ink" value={brief} onChange={(e) => setBrief(e.target.value)} />
+          <div className="mt-2"><Btn disabled={busy} onClick={() => call({ op: 'mailBrief', text: brief })}>Save brief</Btn></div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** A titled group of panels; a section whose data could not be read says why and leaves the rest alone. */
 const Section = ({ title, hint, error, children }: { title: string; hint?: string; error?: string; children?: ReactNode }) => (
   <section aria-label={title} className="min-w-0 space-y-4">
@@ -759,7 +913,7 @@ export function Admin({ api: given }: { api?: AdminApi }) {
   // The section and the open user are in the address (?tab=users&user=...), so the browser's Back
   // button steps back through them like pages; it used to leave the admin (owner, 2026-11-12).
   const [params, setParams] = useSearchParams()
-  const TABS = ['overview', 'users', 'reports', 'analytics', 'docs'] as const
+  const TABS = ['overview', 'users', 'reports', 'mail', 'analytics', 'docs'] as const
   type Tab = typeof TABS[number]
   const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview'
   const openUid = tab === 'users' ? params.get('user') : null
@@ -795,7 +949,7 @@ export function Admin({ api: given }: { api?: AdminApi }) {
             {TABS.map((t) => (
               <button key={t} type="button" onClick={() => go(t)}
                 className={cx('rounded-full px-4 py-1.5 text-sm font-semibold', tab === t ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}>
-                {{ overview: 'Overview', users: 'Users', reports: 'Reports', analytics: 'Analytics', docs: 'Docs' }[t]}
+                {{ overview: 'Overview', users: 'Users', reports: 'Reports', mail: 'Mail', analytics: 'Analytics', docs: 'Docs' }[t]}
               </button>
             ))}
           </nav>
@@ -805,6 +959,7 @@ export function Admin({ api: given }: { api?: AdminApi }) {
             : <UsersTab api={api} user={user} onOpen={(uid) => go('users', uid)} />)}
           {tab === 'analytics' && <AnalyticsTab api={api} user={user} />}
           {tab === 'reports' && <ReportsTab api={api} user={user} onOpenUser={(uid) => go('users', uid)} />}
+          {tab === 'mail' && <MailTab api={api} user={user} />}
           {tab === 'docs' && <DocsTab api={api} user={user} />}
         </>
       )}
