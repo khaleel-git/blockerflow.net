@@ -14,7 +14,7 @@ if (!template.includes('<!--seo-head-->') || !template.includes('<!--app-html-->
   throw new Error('dist/index.html is missing the seo-head or app-html placeholder')
 }
 
-const { render, renderHead, ROUTE_META, NOT_FOUND_META, ROUTE_VIDEOS } = await import(
+const { render, renderHead, aiFiles, ROUTE_META, NOT_FOUND_META, ROUTE_VIDEOS } = await import(
   pathToFileURL(join(ssrDir, 'entry-server.js')).href
 )
 
@@ -61,10 +61,13 @@ await writeFile(
   join(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${urls}\n</urlset>\n`,
 )
-await writeFile(
-  join(dist, 'robots.txt'),
-  `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
-)
+// robots.txt (with AI crawlers named), llms.txt, llms-full.txt and a markdown copy of every guide.
+const files = aiFiles()
+for (const [path, text] of Object.entries(files)) {
+  const file = join(dist, path)
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, text)
+}
 
 await rm(ssrDir, { recursive: true, force: true })
-console.log(`Prerendered ${ROUTE_META.length} pages plus 404, sitemap.xml and robots.txt`)
+console.log(`Prerendered ${ROUTE_META.length} pages plus 404, sitemap.xml and ${Object.keys(files).length} text files for crawlers and AI assistants`)

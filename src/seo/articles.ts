@@ -350,6 +350,11 @@ export const ARTICLES: Article[] = [
           'It is a separate app, so add it to the Blocklist too. Focus Mode and the Reels switch already cover Instagram Lite.',
       },
       {
+        question: 'Should I block Instagram on my router instead?',
+        answer:
+          'A router block only works on your home Wi-Fi. The moment the phone switches to mobile data or another network, Instagram opens again. Blocking on the phone itself holds on every connection.',
+      },
+      {
         question: 'Can I unblock Instagram later?',
         answer:
           'Yes. Switching it off in the Blocklist runs your accountability check first, so it is a decision rather than an impulse.',
@@ -660,16 +665,34 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: 'block-x-twitter-videos-on-android',
-    title: 'How to Block X (Twitter) Videos on Android',
+    title: 'How to Block X (Twitter) on Android: Whole App or Just Videos',
     description:
-      'Stop endless videos on X on Android. Block videos in the X app and on x.com and twitter.com while text posts and pictures keep opening.',
-    h1: 'How to block X (Twitter) videos on Android',
+      'Block the X (Twitter) app and x.com on your Android phone, block it only while you work, or block just the videos and keep reading posts. Free.',
+    h1: 'How to block X (Twitter) on Android',
     intro:
-      'On X, one tap on a video starts a stream of them, and there is no setting to stop it. Blockerflow can block the videos and keep the rest of X, so you can still read posts.',
+      'X has no setting that locks you out of it, and one tap on a video starts a stream of them. Blockerflow gives you three ways to block X on an Android phone: the whole app and website, only while you work, or just the videos so you can still read posts.',
     media: { kind: 'video', video: 'xVideosGuide', caption: 'One switch in the Social group blocks videos on X.' },
     sections: [
       {
-        heading: 'Switch X videos off in Blockerflow',
+        heading: 'Block the whole X app and website',
+        paragraphs: [
+          'The Blocklist tab is where you add apps and sites yourself. Blocking the app is half the job, because x.com and twitter.com still open in a browser, so add the websites as well.',
+        ],
+        steps: [
+          'Install Blockerflow and complete setup, including the Accessibility Service permission.',
+          'Open the Blocklist tab and make sure Blocklist is selected rather than Whitelist.',
+          'On the Apps list, tap the round plus button, search for X and switch it on.',
+          'Switch to the Websites list, type x.com and tap Add, then do the same for twitter.com.',
+        ],
+      },
+      {
+        heading: 'Block X only while you work or study',
+        paragraphs: [
+          'If you still want X in the evening, start a session on the Focus tab instead. While it runs, X is blocked as the app and as x.com and twitter.com, along with Instagram, Facebook, Snapchat, TikTok, Reddit and the other social apps. When the timer ends, they open again.',
+        ],
+      },
+      {
+        heading: 'Block only X videos',
         paragraphs: [
           'The switch is on the Blocking tab, the screen the app opens on, in the Social group.',
         ],
@@ -699,8 +722,8 @@ export const ARTICLES: Article[] = [
         answer: 'Yes. Only videos are blocked. Text posts and pictures keep opening.',
       },
       {
-        question: 'Can I block X completely instead?',
-        answer: 'Yes. Add the X app and x.com in the Blocklist tab for a permanent block, or start a Focus session to block X only while it runs.',
+        question: 'How do I block Twitter on my phone?',
+        answer: 'Add the X app, x.com and twitter.com in the Blocklist tab for a lasting block, or start a Focus session to block X only while it runs. Removing the block later goes through your accountability partner.',
       },
     ],
     related: [

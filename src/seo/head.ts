@@ -1,4 +1,4 @@
-import { OG_IMAGE, SITE_NAME, absoluteUrl } from './site'
+import { OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl } from './site'
 import type { RouteMeta } from './routes'
 
 function esc(value: string): string {
@@ -25,6 +25,9 @@ export function renderHead(meta: RouteMeta): string {
       `<link rel="canonical" href="${esc(url)}">`,
       `<meta property="og:url" content="${esc(url)}">`,
     )
+    if (meta.path.startsWith('/guides/')) {
+      lines.push(`<link rel="alternate" type="text/markdown" href="${esc(SITE_URL + meta.path + '.md')}">`)
+    }
   }
   lines.push(
     `<meta property="og:site_name" content="${SITE_NAME}">`,
