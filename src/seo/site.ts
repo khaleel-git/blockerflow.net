@@ -9,11 +9,30 @@ export const MAC_DOWNLOAD_URL =
   'https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9/Blockerflow-mac-1.2.9.dmg'
 /** The YouTube channel with the demo films. */
 export const YOUTUBE_URL = 'https://www.youtube.com/@Get_BlockerFlow'
+/** Blockerflow's social pages (owner, 2026-12-10), in the footer's order. */
+export const SOCIALS = [
+  { name: 'YouTube', url: YOUTUBE_URL },
+  { name: 'Instagram', url: 'https://www.instagram.com/get_blockerflow/' },
+  { name: 'Facebook', url: 'https://www.facebook.com/blockerflow/' },
+  { name: 'TikTok', url: 'https://www.tiktok.com/@blockerflow' },
+  { name: 'LinkedIn', url: 'https://www.linkedin.com/company/blockerflow/' },
+  { name: 'X (Twitter)', url: 'https://x.com/oo_khaleel' },
+  { name: 'GitHub', url: 'https://github.com/khaleel-git/blockerflow.net' },
+]
+/** Directories that list Blockerflow. */
+export const LISTINGS = [
+  { name: 'AppAgg', url: 'https://appagg.com/windows/productivity/blockerflow-44581061.html?hl=en' },
+  { name: 'FoundrList', url: 'https://www.foundrlist.com/product/blockerflow' },
+]
 /**
- * Blockerflow's own pages elsewhere, for search engines (schema.org sameAs). The Facebook page is
- * missing: add its URL here once the owner gives it.
+ * Blockerflow's own pages elsewhere, for search engines (schema.org sameAs). Not the X account (the
+ * founder's own) or the GitHub repository (the website's code).
  */
-export const SAME_AS = [PLAY_STORE_URL, WINDOWS_STORE_URL, YOUTUBE_URL]
+export const SAME_AS = [
+  PLAY_STORE_URL,
+  WINDOWS_STORE_URL,
+  ...SOCIALS.filter((s) => !['X (Twitter)', 'GitHub'].includes(s.name)).map((s) => s.url),
+]
 export const ANDROID_PATH = '/android/'
 export const DONATE_URL = 'https://www.paypal.com/paypalme/Khaleeleu'
 export const FUNDING_ISSUE_URL = 'https://github.com/khaleel-git/blockerflow.net/issues/1'

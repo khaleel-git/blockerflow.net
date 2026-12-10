@@ -1,7 +1,7 @@
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow'
 
 /** The official Google Play triangle mark, flat four-color version used on the Play Store badges. */
-function PlayGlyph({ size }: { size: number }) {
+export function PlayGlyph({ size }: { size: number }) {
   return (
     <svg width={size} height={size * (129.2 / 120.9)} viewBox="30 336.7 120.9 129.2" aria-hidden="true">
       <path

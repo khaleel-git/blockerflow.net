@@ -30,16 +30,23 @@ describe('Footer', () => {
     )
   })
 
-  it('links to the AppAgg listing instead of FoundrList', () => {
+  it('links the listings, the stores and every social page', () => {
     render(
       <MemoryRouter>
         <Footer />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('link', { name: /Listed on AppAgg/ })).toHaveAttribute(
-      'href',
-      'https://appagg.com/windows/productivity/blockerflow-44581061.html?hl=en',
-    )
-    expect(document.body.innerHTML).not.toContain('foundrlist')
+    const href = (name: string | RegExp) => screen.getByRole('link', { name }).getAttribute('href')
+    expect(href(/AppAgg/)).toBe('https://appagg.com/windows/productivity/blockerflow-44581061.html?hl=en')
+    expect(href(/FoundrList/)).toBe('https://www.foundrlist.com/product/blockerflow')
+    expect(href('Google Play')).toBe('https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow')
+    expect(href('Microsoft Store')).toMatch(/^https:\/\/apps\.microsoft\.com\//)
+    expect(href('YouTube')).toBe('https://www.youtube.com/@Get_BlockerFlow')
+    expect(href('Instagram')).toBe('https://www.instagram.com/get_blockerflow/')
+    expect(href('Facebook')).toBe('https://www.facebook.com/blockerflow/')
+    expect(href('TikTok')).toBe('https://www.tiktok.com/@blockerflow')
+    expect(href('LinkedIn')).toBe('https://www.linkedin.com/company/blockerflow/')
+    expect(href('X (Twitter)')).toBe('https://x.com/oo_khaleel')
+    expect(href('GitHub')).toBe('https://github.com/khaleel-git/blockerflow.net')
   })
 })

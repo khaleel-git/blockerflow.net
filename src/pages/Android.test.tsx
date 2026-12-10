@@ -33,7 +33,8 @@ describe('Android page', () => {
     expect(app.installUrl).toBe(PLAY)
     expect(app.aggregateRating).toBeUndefined() // only with the owner's OK to use the Play numbers
     const org = graph.find((n: { '@type': string }) => n['@type'] === 'Organization')
-    expect(org.sameAs).toEqual(expect.arrayContaining([PLAY, 'https://www.youtube.com/@Get_BlockerFlow']))
+    expect(org.sameAs).toEqual(expect.arrayContaining([PLAY, 'https://www.youtube.com/@Get_BlockerFlow', 'https://www.facebook.com/blockerflow/']))
+    expect(org.sameAs).not.toContain('https://x.com/oo_khaleel')
     expect(org.sameAs.some((u: string) => u.startsWith('https://apps.microsoft.com/'))).toBe(true)
   })
 
