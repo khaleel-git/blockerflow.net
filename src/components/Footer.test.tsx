@@ -29,4 +29,17 @@ describe('Footer', () => {
       'https://khaleel.eu',
     )
   })
+
+  it('links to the AppAgg listing instead of FoundrList', () => {
+    render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: /Listed on AppAgg/ })).toHaveAttribute(
+      'href',
+      'https://appagg.com/windows/productivity/blockerflow-44581061.html?hl=en',
+    )
+    expect(document.body.innerHTML).not.toContain('foundrlist')
+  })
 })

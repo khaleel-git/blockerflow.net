@@ -25,12 +25,12 @@ export function Footer() {
             A free blocker for Android, Mac and Windows, with a partner who has to agree before you switch it off.
           </p>
           <a
-            href="https://www.foundrlist.com/product/blockerflow?utm_source=badge&amp;utm_medium=embed"
+            href="https://appagg.com/windows/productivity/blockerflow-44581061.html?hl=en"
             target="_blank"
-            rel="noopener nofollow"
-            className="mt-5 inline-block"
+            rel="noopener noreferrer"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-outline px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-ink"
           >
-            <img src="https://www.foundrlist.com/api/badge/blockerflow" alt="Featured on FoundrList" width="150" height="48" loading="lazy" />
+            Listed on AppAgg &rarr;
           </a>
         </div>
         <Group title="Get help">
