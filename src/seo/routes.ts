@@ -23,6 +23,12 @@ export const ROUTE_META: RouteMeta[] = [
       'Free blocker for Android, Mac and Windows: block porn, Instagram, Reels, YouTube Shorts and Snapchat, with an accountability partner and uninstall protection.',
   },
   {
+    path: '/android',
+    title: 'Blockerflow for Android on Google Play: Free Porn Blocker',
+    description:
+      'Get Blockerflow for Android on Google Play: a free porn and Reels blocker with an accountability partner, Focus Mode and uninstall protection.',
+  },
+  {
     path: '/guide',
     title: 'How to Set Up Blockerflow: Android Blocker Setup Guide',
     description:

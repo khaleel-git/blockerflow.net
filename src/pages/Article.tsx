@@ -7,7 +7,7 @@ import { DownloadButton } from '../components/DownloadButton'
 import { Notice } from '../components/Notice'
 import { SupportCard } from '../components/SupportSection'
 import { JsonLd } from '../components/JsonLd'
-import { ARTICLES, getArticle } from '../seo/articles'
+import { ARTICLES, getArticle, isAndroidGuide } from '../seo/articles'
 import { OG_IMAGE, PUBLISHED, SITE_NAME, SITE_URL, UPDATED, absoluteUrl } from '../seo/site'
 import { VIDEOS, videoSchema } from '../seo/videos'
 import { NotFound } from './NotFound'
@@ -102,6 +102,7 @@ export function Article() {
           </h1>
           <p className="mt-6 text-lg text-ink-muted">{article.intro}</p>
           {article.download && <DownloadButton download={article.download} className="mt-8" />}
+          {isAndroidGuide(article) && <GooglePlayBadge variant="compact" className="mt-6" />}
           {article.notice && <Notice notice={article.notice} className="mt-6" />}
           {inline && media?.kind === 'video' && (
             <DemoVideo video={media.video} caption={media.caption} className="mt-10" />
@@ -175,6 +176,11 @@ export function Article() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link to="/android/" className="font-medium text-primary hover:underline">
+                  Blockerflow for Android on Google Play &rarr;
+                </Link>
+              </li>
               <li>
                 <Link to="/guide/" className="font-medium text-primary hover:underline">
                   How to set up Blockerflow &rarr;

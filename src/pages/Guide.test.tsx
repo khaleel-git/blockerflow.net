@@ -58,4 +58,17 @@ describe('Guide', () => {
     )
     expect(document.title).toBe('How to Set Up Blockerflow: Android Blocker Setup Guide')
   })
+
+  it('has the Google Play badge and the Android page link near the top', () => {
+    render(
+      <MemoryRouter>
+        <Guide />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: 'Get Blockerflow on Google Play' })).toHaveAttribute(
+      'href',
+      'https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow',
+    )
+    expect(screen.getByRole('link', { name: /Blockerflow for Android/ })).toHaveAttribute('href', '/android/')
+  })
 })

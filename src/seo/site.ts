@@ -7,6 +7,14 @@ export const WINDOWS_STORE_URL = 'https://apps.microsoft.com/store/detail/9MSPSN
 /** The .dmg attached to the mac-v1.2.9 GitHub release of this repository. */
 export const MAC_DOWNLOAD_URL =
   'https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9/Blockerflow-mac-1.2.9.dmg'
+/** The YouTube channel with the demo films. */
+export const YOUTUBE_URL = 'https://www.youtube.com/@Get_BlockerFlow'
+/**
+ * Blockerflow's own pages elsewhere, for search engines (schema.org sameAs). The Facebook page is
+ * missing: add its URL here once the owner gives it.
+ */
+export const SAME_AS = [PLAY_STORE_URL, WINDOWS_STORE_URL, YOUTUBE_URL]
+export const ANDROID_PATH = '/android/'
 export const DONATE_URL = 'https://www.paypal.com/paypalme/Khaleeleu'
 export const FUNDING_ISSUE_URL = 'https://github.com/khaleel-git/blockerflow.net/issues/1'
 export const OG_IMAGE = `${SITE_URL}/assets/feature-graphic.png`

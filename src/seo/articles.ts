@@ -1378,6 +1378,11 @@ export const ARTICLES: Article[] = [
   WINDOWS_UNINSTALL_ARTICLE,
 ]
 
+/** A guide to the Android app: every guide except the Mac one (it has its own download) and the Windows one. */
+export function isAndroidGuide(a: Article): boolean {
+  return !a.download && !a.slug.includes('windows')
+}
+
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((a) => a.slug === slug)
 }

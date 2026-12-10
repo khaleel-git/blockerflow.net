@@ -138,4 +138,19 @@ describe('Home', () => {
     const guides = screen.getByRole('heading', { name: 'Guides' })
     expect(support.compareDocumentPosition(guides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
+
+  it('describes one app per platform, the Android one installed from Play', () => {
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    )
+    const tag = document.querySelector('script[type="application/ld+json"]')
+    const graph = JSON.parse(tag!.textContent!)['@graph']
+    const names = graph.filter((n: { installUrl?: string; downloadUrl?: string }) => n.downloadUrl).map((n: { name: string }) => n.name)
+    expect(names).toEqual(['Blockerflow for Android', 'Blockerflow for Windows', 'Blockerflow for Mac'])
+    expect(graph.find((n: { name: string }) => n.name === 'Blockerflow for Android').installUrl).toBe(
+      'https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow',
+    )
+  })
 })

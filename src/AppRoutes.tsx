@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Home } from './pages/Home'
 import { Guide } from './pages/Guide'
+import { Android } from './pages/Android'
 import { Guides } from './pages/Guides'
 import { Article } from './pages/Article'
 import { Support } from './pages/Support'
@@ -33,6 +34,7 @@ export function AppRoutes() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/android" element={<Android />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/guides" element={<Guides />} />
         <Route path="/guides/:slug" element={<Article />} />

@@ -10,7 +10,8 @@ import { SupportSection } from '../components/SupportSection'
 import { JsonLd } from '../components/JsonLd'
 import { videoSchema } from '../seo/videos'
 import { ARTICLES } from '../seo/articles'
-import { PLAY_STORE_URL, SITE_NAME, SITE_URL } from '../seo/site'
+import { SITE_NAME, SITE_URL } from '../seo/site'
+import { ANDROID_APP, MAC_APP, ORGANIZATION, WINDOWS_APP } from '../seo/apps'
 
 const FEATURES = [
   {
@@ -58,17 +59,10 @@ const HOME_SCHEMA = {
       name: SITE_NAME,
       url: SITE_URL,
     },
-    {
-      '@type': 'SoftwareApplication',
-      name: SITE_NAME,
-      operatingSystem: 'Android, Windows, macOS',
-      applicationCategory: 'LifestyleApplication',
-      description:
-        'An app for Android, Windows and Mac that blocks adult content and distracting social video feeds, backed by an accountability system.',
-      url: SITE_URL,
-      downloadUrl: PLAY_STORE_URL,
-      image: `${SITE_URL}/assets/icon-512.png`,
-    },
+    ORGANIZATION,
+    ANDROID_APP,
+    WINDOWS_APP,
+    MAC_APP,
     videoSchema('homePitch'),
   ],
 }

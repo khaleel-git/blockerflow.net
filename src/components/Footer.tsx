@@ -34,6 +34,7 @@ export function Footer() {
           </a>
         </div>
         <Group title="Get help">
+          <li><Link to="/android/" className={linkClass}>Android app</Link></li>
           <li><Link to="/guide/" className={linkClass}>Setup</Link></li>
           <li><Link to="/guides/" className={linkClass}>Guides</Link></li>
           <li><Link to="/dashboard/" className={linkClass}>Dashboard</Link></li>

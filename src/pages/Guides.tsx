@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { ARTICLES } from '../seo/articles'
+import { GooglePlayBadge } from '../components/GooglePlayBadge'
 
 export function Guides() {
   usePageMeta('/guides')
@@ -14,6 +15,12 @@ export function Guides() {
         <p className="mt-6 text-lg text-ink-muted">
           How to block porn, Reels, Shorts and social media on Android, one screen at a time.
         </p>
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <GooglePlayBadge />
+          <Link to="/android/" className="text-sm font-medium text-primary hover:underline">
+            Blockerflow for Android &rarr;
+          </Link>
+        </div>
       </section>
 
       <section className="mx-auto max-w-3xl px-6 pb-24">

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { PhoneFrame } from '../components/PhoneFrame'
 import { DemoVideo } from '../components/DemoVideo'
+import { GooglePlayBadge } from '../components/GooglePlayBadge'
 import { JsonLd } from '../components/JsonLd'
 import { videoSchema } from '../seo/videos'
 
@@ -108,6 +109,12 @@ export function Guide() {
         <p className="mt-6 text-lg text-ink-muted">
           Six steps from install to a blocker you can't talk yourself out of.
         </p>
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <GooglePlayBadge />
+          <Link to="/android/" className="text-sm font-medium text-primary hover:underline">
+            Blockerflow for Android &rarr;
+          </Link>
+        </div>
         <DemoVideo video="setupGuide" caption="All six steps in a little over a minute." className="mt-10" />
       </section>
 
