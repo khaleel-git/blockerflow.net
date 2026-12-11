@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { GatekeeperVisual } from '../components/GatekeeperVisual'
+import { FeedbackBanner } from '../components/FeedbackBanner'
 import {
   APPLE_YEARLY_EUR,
   FUNDING_GOALS,
@@ -185,6 +186,8 @@ export function Support() {
         </Link>
         <GatekeeperVisual className="mt-10" />
       </section>
+
+      <FeedbackBanner className="mt-24" />
 
       <section aria-labelledby="free-help" className="mt-24 max-w-3xl">
         <h2 id="free-help" className="font-display text-3xl font-bold tracking-tight text-ink">

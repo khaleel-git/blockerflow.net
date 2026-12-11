@@ -6,6 +6,7 @@ import { GooglePlayBadge } from '../components/GooglePlayBadge'
 import { DownloadButton } from '../components/DownloadButton'
 import { Notice } from '../components/Notice'
 import { SupportCard } from '../components/SupportSection'
+import { FeedbackBanner } from '../components/FeedbackBanner'
 import { JsonLd } from '../components/JsonLd'
 import { ARTICLES, getArticle, isAndroidGuide } from '../seo/articles'
 import { OG_IMAGE, PUBLISHED, SITE_NAME, SITE_URL, UPDATED, absoluteUrl } from '../seo/site'
@@ -153,6 +154,7 @@ export function Article() {
           </section>
 
           {article.support && <SupportCard className="mt-14" />}
+          <FeedbackBanner className="mt-10" />
 
           <section className="mt-14 rounded-3xl border border-outline bg-primary-bg px-8 py-10 text-center">
             <h2 className="font-display text-2xl font-semibold text-ink">Try Blockerflow</h2>

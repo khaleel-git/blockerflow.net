@@ -7,6 +7,7 @@ import { GooglePlayBadge } from '../components/GooglePlayBadge'
 import { MacBadge } from '../components/MacBadge'
 import { WindowsBadge } from '../components/WindowsBadge'
 import { SupportSection } from '../components/SupportSection'
+import { FeedbackBanner } from '../components/FeedbackBanner'
 import { JsonLd } from '../components/JsonLd'
 import { videoSchema } from '../seo/videos'
 import { ARTICLES } from '../seo/articles'
@@ -177,6 +178,10 @@ export function Home() {
       </section>
 
       <SupportSection />
+
+      <section className="mx-auto max-w-5xl px-6 pb-20">
+        <FeedbackBanner />
+      </section>
 
       <section className="mx-auto max-w-5xl px-6 pb-20">
         <h2 className="text-center font-display text-2xl font-semibold text-ink sm:text-3xl">

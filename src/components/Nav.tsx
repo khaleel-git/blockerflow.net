@@ -18,9 +18,6 @@ export function Nav() {
           <Link to="/guide/" className="hidden hover:text-ink sm:inline">
             Setup
           </Link>
-          <Link to="/feedback/" className="hidden hover:text-ink sm:inline">
-            Feedback
-          </Link>
           <Link to="/privacy/" className="hidden hover:text-ink lg:inline">
             Privacy
           </Link>
@@ -36,6 +33,17 @@ export function Nav() {
               <rect x="3" y="16" width="7" height="5" rx="1.5" />
             </svg>
             <span className="hidden sm:inline">Dashboard</span>
+          </Link>
+          <Link
+            to="/feedback/"
+            aria-label="Feedback: report a bug or request a feature"
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-sm font-medium text-amber-800 transition hover:bg-amber-100 sm:px-3"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+              <path d="M12 8v4M12 15.5v.01" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">Feedback</span>
           </Link>
           <Link
             to="/support/"

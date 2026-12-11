@@ -61,7 +61,8 @@ export function Footer() {
           <li><Link to="/guide/" className={linkClass}>Setup</Link></li>
           <li><Link to="/guides/" className={linkClass}>Guides</Link></li>
           <li><Link to="/dashboard/" className={linkClass}>Dashboard</Link></li>
-          <li><Link to="/feedback/" className={linkClass}>Report a bug or idea</Link></li>
+          <li><Link to="/feedback/" className={linkClass}>Request a feature</Link></li>
+          <li><Link to="/feedback/" className={linkClass}>Report a bug</Link></li>
           <li><a href="mailto:support@blockerflow.net" className={linkClass}>Contact support</a></li>
         </Group>
         <Group title="Follow">

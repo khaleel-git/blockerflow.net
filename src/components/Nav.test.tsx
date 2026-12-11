@@ -22,6 +22,7 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Setup' })).toHaveAttribute('href', '/guide/')
     expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides/')
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy/')
+    expect(screen.getByRole('link', { name: 'Feedback: report a bug or request a feature' })).toHaveAttribute('href', '/feedback/')
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard/')
   })
 
