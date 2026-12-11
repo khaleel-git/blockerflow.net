@@ -22,8 +22,6 @@
   --animate-dot-in: dot-in 0.5s cubic-bezier(.34,1.56,.64,1) both;
   --animate-track-fill: track-fill 1.4s cubic-bezier(.65,0,.35,1) both;
   --animate-unfold: unfold 0.25s ease-out;
-  --animate-ring-draw: ring-draw 1.4s cubic-bezier(.65,0,.35,1) both;
-  --animate-bar-grow: bar-grow 0.9s cubic-bezier(.22,1,.36,1) both;
 
   @keyframes vote-pop {
     40% { transform: scale(1.18); }
@@ -36,12 +34,6 @@
     from { opacity: 0; transform: scale(0); }
   }
   @keyframes track-fill {
-    from { transform: scaleX(0); }
-  }
-  @keyframes ring-draw {
-    from { stroke-dashoffset: var(--ring-c); }
-  }
-  @keyframes bar-grow {
     from { transform: scaleX(0); }
   }
   @keyframes unfold {
