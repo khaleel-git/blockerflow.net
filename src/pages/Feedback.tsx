@@ -209,6 +209,11 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
   const [err, setErr] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const dupes = useMemo(() => similarPosts(title, posts), [title, posts])
+  // The same minimums the server checks, said out loud: a grey button alone left people stuck (owner, 2026-12-11).
+  const missing = title.trim().length < 6 ? `The title needs at least 6 characters (${title.trim().length} now).`
+    : platforms.length === 0 ? 'Pick at least one platform.'
+    : kind === 'bug' && body.trim().length < 15 ? 'Say what happened, in at least a sentence.'
+    : null
 
   const toggle = (p: Platform) => setPlatforms((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p]))
   const submit = async (e: FormEvent) => {
@@ -284,10 +289,11 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
         <span className="sr-only">App version and device</span>
         <input value={version} onChange={(e) => setVersion(e.target.value)} maxLength={80} className={field} placeholder="App version and device (optional)" />
       </label>
-      <button type="submit" disabled={busy || title.trim().length < 6 || platforms.length === 0}
+      <button type="submit" disabled={busy || missing !== null}
         className="mt-3 w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white disabled:opacity-40">
         {busy ? 'Posting…' : user ? 'Post' : 'Sign in with Google and post'}
       </button>
+      {missing && (title || body) && <p className="mt-2 text-sm text-amber-700">{missing}</p>}
       {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
       <p className="mt-3 text-xs leading-relaxed text-ink-muted">
         Every post is checked before it is public, then copied to a public GitHub issue. Your name shows there and here as first name

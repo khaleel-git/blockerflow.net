@@ -129,6 +129,24 @@ describe('Feedback page', () => {
   })
 })
 
+describe('Feedback form hints', () => {
+  it('says why Post is not ready instead of only greying it out', async () => {
+    const { client } = fake(true)
+    renderPage(client)
+    await screen.findAllByRole('article')
+    const form = screen.getByRole('form', { name: 'New post' })
+    fireEvent.change(within(form).getByPlaceholderText(/What is broken/), { target: { value: 'test' } })
+    fireEvent.change(within(form).getByPlaceholderText(/What happened/), { target: { value: 'test test test test' } })
+    expect(within(form).getByText('The title needs at least 6 characters (4 now).')).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: 'Post' })).toBeDisabled()
+    fireEvent.change(within(form).getByPlaceholderText(/What is broken/), { target: { value: 'test post' } })
+    expect(within(form).queryByText(/needs at least/)).toBeNull()
+    expect(within(form).getByRole('button', { name: 'Post' })).toBeEnabled()
+    fireEvent.change(within(form).getByPlaceholderText(/What happened/), { target: { value: 'short' } })
+    expect(within(form).getByText('Say what happened, in at least a sentence.')).toBeInTheDocument()
+  })
+})
+
 describe('feedback helpers', () => {
   it('similarPosts matches on shared words, not on filler', () => {
     expect(similarPosts('iPhone version please', board.posts).map((p) => p.id)).toEqual(['iphoneaaaaaa'])
