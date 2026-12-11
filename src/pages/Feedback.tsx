@@ -1,0 +1,496 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { usePageMeta } from '../hooks/usePageMeta'
+import {
+  PLATFORM_NAMES,
+  liveClient,
+  safeIssueUrl,
+  similarPosts,
+  statusLabel,
+  type Board,
+  type BoardUser,
+  type Comment,
+  type FeedbackClient,
+  type Kind,
+  type Platform,
+  type Post,
+} from '../lib/feedback/api'
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+const PLATFORMS: Platform[] = ['android', 'mac', 'windows', 'iphone']
+const DAY = 86_400_000
+
+export function ago(ms: number | null, now = Date.now()): string {
+  if (!ms) return ''
+  const d = Math.floor((now - ms) / DAY)
+  if (d <= 0) {
+    const h = Math.floor((now - ms) / 3_600_000)
+    return h <= 0 ? 'just now' : `${h} h ago`
+  }
+  if (d === 1) return 'yesterday'
+  if (d < 14) return `${d} days ago`
+  if (d < 60) return `${Math.floor(d / 7)} weeks ago`
+  return new Date(ms).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+}
+
+const KIND_CHIP: Record<Kind, string> = { bug: 'bg-rose-50 text-rose-700', idea: 'bg-amber-50 text-amber-700' }
+const STATUS_CHIP: Record<string, string> = {
+  open: 'bg-slate-100 text-slate-700',
+  planned: 'bg-slate-100 text-slate-700',
+  building: 'bg-primary-bg text-primary',
+  done: 'bg-emerald-50 text-emerald-700',
+  declined: 'bg-slate-100 text-slate-500',
+  pending: 'bg-amber-50 text-amber-700',
+  rejected: 'bg-slate-100 text-slate-500',
+}
+
+type Filter = 'all' | 'bug' | 'idea' | 'done'
+type Sort = 'top' | 'new'
+
+function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex rounded-xl bg-slate-200/60 p-[3px]">
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
+          className={cx('rounded-[9px] px-3 py-1.5 text-sm', value === v ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}>
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Avatar({ name, team }: { name: string; team?: boolean }) {
+  const colors = ['#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#14B8A6', '#F97316']
+  const bg = team ? 'var(--color-primary)' : colors[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % colors.length]
+  return (
+    <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold text-white" style={{ background: bg }}>
+      {name.trim()[0]?.toUpperCase() ?? '?'}
+    </span>
+  )
+}
+
+function CommentRow({ c, reply }: { c: Comment; reply?: boolean }) {
+  const waiting = c.status === 'pending'
+  return (
+    <li className={cx('flex gap-2.5', reply && 'ml-10', waiting && 'opacity-60')}>
+      <Avatar name={c.author} team={c.team} />
+      <div className="min-w-0">
+        <p className="text-[13.5px]">
+          <b>{c.author}</b>
+          {c.team && <span className="ml-1.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-white">Blockerflow</span>}
+          <span className="ml-1.5 text-xs text-ink-muted">{ago(c.createdAt)}{c.source === 'github' ? ' · on GitHub' : ''}</span>
+          {waiting && <span className="ml-1.5 text-xs font-semibold text-amber-700">· Waiting for review, only you see this</span>}
+          {c.status === 'rejected' && <span className="ml-1.5 text-xs font-semibold text-ink-muted">· Not published</span>}
+        </p>
+        <p className="mt-0.5 whitespace-pre-line break-words text-sm text-ink">{c.body}</p>
+      </div>
+    </li>
+  )
+}
+
+function Thread({ post, comments, user, onSignIn, onComment }: {
+  post: Post
+  comments: Comment[]
+  user: BoardUser | null | undefined
+  onSignIn: () => void
+  onComment: (body: string, parentId: string | null) => Promise<void>
+}) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const top = comments.filter((c) => !c.parentId || !comments.some((x) => x.id === c.parentId))
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    setBusy(true)
+    setErr(null)
+    try {
+      await onComment(text.trim(), null)
+      setText('')
+    } catch (x) {
+      setErr((x as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-4 border-t border-outline pt-3">
+      {top.length === 0 && <p className="text-sm text-ink-muted">No comments yet. Add the first one.</p>}
+      <ul className="space-y-3">
+        {top.map((c) => (
+          <li key={c.id} className="list-none space-y-3">
+            <ul><CommentRow c={c} /></ul>
+            <ul className="space-y-3">{comments.filter((r) => r.parentId === c.id).map((r) => <CommentRow key={r.id} c={r} reply />)}</ul>
+          </li>
+        ))}
+      </ul>
+      {user ? (
+        <form onSubmit={submit} className="mt-3 flex gap-2">
+          <label className="sr-only" htmlFor={`c-${post.id}`}>Add a comment</label>
+          <input id={`c-${post.id}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Add a comment…"
+            className="min-w-0 flex-1 rounded-xl bg-slate-100 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-40">Post</button>
+        </form>
+      ) : (
+        <button type="button" onClick={onSignIn} className="mt-3 text-sm font-semibold text-primary hover:underline">Sign in with Google to comment</button>
+      )}
+      {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
+    </div>
+  )
+}
+
+function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignIn, onComment }: {
+  post: Post
+  comments: Comment[]
+  voted: boolean
+  open: boolean
+  user: BoardUser | null | undefined
+  onToggle: () => void
+  onVote: () => void
+  onSignIn: () => void
+  onComment: (body: string, parentId: string | null) => Promise<void>
+}) {
+  const hidden = post.status === 'pending' || post.status === 'rejected'
+  return (
+    <article id={`post-${post.id}`} aria-label={post.title}
+      className={cx('grid scroll-mt-24 grid-cols-[56px_1fr] gap-4 rounded-[22px] bg-surface p-4 shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_rgba(15,23,42,.04)] sm:p-5', hidden && 'ring-1 ring-amber-200')}>
+      <button type="button" onClick={onVote} disabled={hidden} aria-pressed={voted}
+        aria-label={`${post.kind === 'bug' ? 'Me too' : 'I want this'}, ${post.votes} votes`}
+        className={cx('flex h-16 flex-col items-center justify-center rounded-2xl text-lg font-bold transition motion-safe:active:scale-95 disabled:opacity-40',
+          voted ? 'bg-primary-bg text-primary' : 'bg-slate-100 text-ink hover:bg-slate-200')}>
+        <span aria-hidden="true" className="text-xs">▲</span>
+        {post.votes}
+        <small className="text-[9.5px] font-medium uppercase tracking-wider text-ink-muted">{post.kind === 'bug' ? 'me too' : 'want'}</small>
+      </button>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+          <span className={cx('rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold', KIND_CHIP[post.kind])}>{post.kind === 'bug' ? 'Bug' : 'Idea'}</span>
+          <span className={cx('rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold', STATUS_CHIP[post.status] ?? STATUS_CHIP.open)}>{statusLabel(post)}</span>
+          <span>{post.platforms.map((p) => PLATFORM_NAMES[p]).join(', ')}{post.version ? ` · ${post.version}` : ''}</span>
+          {post.issue && safeIssueUrl(post.issue.url) && (
+            <a href={safeIssueUrl(post.issue.url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink hover:text-primary">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+              #{post.issue.number}
+            </a>
+          )}
+          <span>{post.author} · {ago(post.createdAt)}</span>
+        </p>
+        <h3 className="mt-1.5 break-words text-lg font-semibold tracking-tight text-ink">{post.title}</h3>
+        {post.body && <p className={cx('mt-1 whitespace-pre-line break-words text-[14.5px] leading-relaxed text-slate-700', !open && 'line-clamp-3')}>{post.body}</p>}
+        {hidden && <p className="mt-2 text-xs font-semibold text-amber-700">{post.status === 'pending' ? 'Waiting for review. Only you can see it until it is checked.' : 'This post was not published.'}</p>}
+        <div className="mt-2.5 flex gap-4 text-[13px] text-ink-muted">
+          <button type="button" onClick={onToggle} aria-expanded={open} className="hover:text-ink">
+            💬 {post.comments} {post.comments === 1 ? 'comment' : 'comments'}
+          </button>
+          <button type="button" className="hover:text-ink" onClick={() => {
+            const url = `${window.location.origin}/feedback/#post-${post.id}`
+            void navigator.clipboard?.writeText(url)
+          }}>Copy link</button>
+        </div>
+        {open && <Thread post={post} comments={comments} user={user} onSignIn={onSignIn} onComment={onComment} />}
+      </div>
+    </article>
+  )
+}
+
+function Composer({ posts, user, onSignIn, onPost, onOpen }: {
+  posts: Post[]
+  user: BoardUser | null | undefined
+  onSignIn: () => Promise<void>
+  onPost: (p: { kind: Kind; title: string; body: string; platforms: Platform[]; version: string }) => Promise<void>
+  onOpen: (id: string) => void
+}) {
+  const [kind, setKind] = useState<Kind>('bug')
+  const [platforms, setPlatforms] = useState<Platform[]>(['android'])
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [version, setVersion] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [sent, setSent] = useState(false)
+  const dupes = useMemo(() => similarPosts(title, posts), [title, posts])
+
+  const toggle = (p: Platform) => setPlatforms((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p]))
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setErr(null)
+    setBusy(true)
+    try {
+      if (!user) await onSignIn()
+      await onPost({ kind, title: title.trim(), body: body.trim(), platforms, version: version.trim() })
+      setSent(true)
+      setTitle('')
+      setBody('')
+      setVersion('')
+    } catch (x) {
+      setErr((x as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="rounded-[22px] bg-surface p-5 shadow-sm">
+        <p className="text-2xl" aria-hidden="true">🙏</p>
+        <h2 className="mt-2 text-lg font-semibold">Thanks, it is in.</h2>
+        <p className="mt-1 text-sm text-ink-muted">We check every post before it goes public, usually within a day. Then it gets a public GitHub issue and you can follow it here.</p>
+        <button type="button" onClick={() => setSent(false)} className="mt-4 text-sm font-semibold text-primary hover:underline">Post something else</button>
+      </div>
+    )
+  }
+
+  const field = 'w-full rounded-xl bg-slate-100 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40'
+  return (
+    <form onSubmit={submit} aria-label="New post" className="rounded-[22px] bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_rgba(15,23,42,.05)]">
+      <h2 className="text-lg font-semibold">New post</h2>
+      <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Kind">
+        {([['bug', '🐞 Bug', 'Something is broken', 'ring-rose-500 bg-rose-50'], ['idea', '💡 Idea', 'Something new', 'ring-amber-500 bg-amber-50']] as const).map(([k, name, hint, on]) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+            className={cx('rounded-2xl p-3 text-left text-[13px] text-ink-muted ring-1 ring-outline', kind === k && `ring-2 ${on}`)}>
+            <b className="block text-[15px] text-ink">{name}</b>{hint}
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Platforms">
+        {PLATFORMS.map((p) => (
+          <button key={p} type="button" aria-pressed={platforms.includes(p)} onClick={() => toggle(p)}
+            className={cx('rounded-full px-3 py-1 text-[12.5px]', platforms.includes(p) ? 'bg-ink text-white' : 'ring-1 ring-outline text-ink-muted')}>
+            {PLATFORM_NAMES[p]}
+          </button>
+        ))}
+      </div>
+      <label className="mt-3 block">
+        <span className="sr-only">Title</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className={field}
+          placeholder={kind === 'bug' ? 'What is broken, in a few words' : 'What would you like Blockerflow to do'} />
+      </label>
+      {dupes.length > 0 && (
+        <div className="mt-2 rounded-2xl bg-primary-bg px-3 py-2.5 text-[13px]">
+          <b className="text-primary">Already posted?</b> Vote for it instead:
+          {dupes.map((d) => (
+            <button key={d.id} type="button" onClick={() => onOpen(d.id)} className="flex w-full justify-between gap-2 py-1 text-left text-ink hover:text-primary">
+              <span className="min-w-0 truncate">{d.title}</span><span className="shrink-0">▲ {d.votes}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <label className="mt-2 block">
+        <span className="sr-only">Details</span>
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} rows={4} className={cx(field, 'resize-none')}
+          placeholder={kind === 'bug' ? 'What happened, what you expected, and the steps to make it happen again' : 'Why it would help you (optional)'} />
+      </label>
+      <label className="mt-2 block">
+        <span className="sr-only">App version and device</span>
+        <input value={version} onChange={(e) => setVersion(e.target.value)} maxLength={80} className={field} placeholder="App version and device (optional)" />
+      </label>
+      <button type="submit" disabled={busy || title.trim().length < 6 || platforms.length === 0}
+        className="mt-3 w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+        {busy ? 'Posting…' : user ? 'Post' : 'Sign in with Google and post'}
+      </button>
+      {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
+      <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+        Every post is checked before it is public, then copied to a public GitHub issue. Your name shows there and here as first name
+        and initial; your email is never shown. Please do not paste links to explicit sites or pictures of them.
+      </p>
+    </form>
+  )
+}
+
+function Roadmap({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) => void }) {
+  const lanes: [string, string, Post[]][] = [
+    ['Planned', '#94A3B8', posts.filter((p) => p.status === 'planned').sort((a, b) => b.votes - a.votes)],
+    ['Building now', 'var(--color-primary)', posts.filter((p) => p.status === 'building').sort((a, b) => b.votes - a.votes)],
+    ['Shipped', '#059669', posts.filter((p) => p.status === 'done').sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))],
+  ]
+  return (
+    <section aria-label="Roadmap" className="grid gap-3 sm:grid-cols-3">
+      {lanes.map(([name, color, items]) => (
+        <div key={name} className="rounded-[20px] bg-surface px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
+          <h2 className="flex items-center gap-2 text-[13px] font-semibold text-ink-muted">
+            <i className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />{name}
+            <span className="ml-auto font-normal">{items.length}</span>
+          </h2>
+          <ul className="mt-1.5">
+            {items.length === 0 && <li className="py-1.5 text-sm text-ink-muted">Nothing yet</li>}
+            {items.slice(0, 3).map((p) => (
+              <li key={p.id} className="border-t border-outline first:border-t-0">
+                <button type="button" onClick={() => onOpen(p.id)} className="flex w-full justify-between gap-2 py-1.5 text-left text-sm hover:text-primary">
+                  <span className="min-w-0 truncate">{p.title}</span>
+                  <small className="shrink-0 text-ink-muted">{p.status === 'done' ? p.shippedIn || '✓' : `▲ ${p.votes}`}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
+  usePageMeta('/feedback')
+  const [board, setBoard] = useState<Board | null>(null)
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const [user, setUser] = useState<BoardUser | null | undefined>(undefined)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [sort, setSort] = useState<Sort>('top')
+  const [query, setQuery] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [voted, setVoted] = useState<Set<string>>(new Set())
+
+  useEffect(() => client.watchUser(setUser), [client])
+  useEffect(() => {
+    if (user === undefined) return
+    client.call<Board>({ op: 'board' }, user)
+      .then((b) => {
+        setBoard(b)
+        setVoted(new Set(b.mine?.votes ?? []))
+      })
+      .catch((e) => setLoadErr(String((e as Error).message)))
+  }, [client, user])
+
+  // A shared link (#post-<id>) opens that post once the board has loaded.
+  useEffect(() => {
+    if (!board) return
+    const m = /^#post-([A-Za-z0-9]+)$/.exec(window.location.hash)
+    if (m) open(m[1])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board !== null])
+
+  const open = (id: string) => {
+    setOpenId(id)
+    setFilter('all')
+    setQuery('')
+    setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  }
+
+  const signIn = async () => {
+    await client.signIn()
+  }
+
+  const allPosts = useMemo(() => (board ? [...(board.mine?.posts ?? []), ...board.posts] : []), [board])
+  const allComments = useMemo(() => (board ? [...board.comments, ...(board.mine?.comments ?? [])] : []), [board])
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return allPosts
+      .filter((p) => (filter === 'all' ? true : filter === 'done' ? p.status === 'done' : p.kind === filter))
+      .filter((p) => !q || `${p.title} ${p.body}`.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const mineFirst = Number(b.status === 'pending') - Number(a.status === 'pending')
+        if (mineFirst) return mineFirst
+        return sort === 'top' ? b.votes - a.votes || (b.createdAt ?? 0) - (a.createdAt ?? 0) : (b.createdAt ?? 0) - (a.createdAt ?? 0)
+      })
+  }, [allPosts, filter, query, sort])
+
+  const vote = async (post: Post) => {
+    if (!user) {
+      await signIn().catch(() => undefined)
+      return
+    }
+    const was = voted.has(post.id)
+    // Optimistic: the count moves at once and is corrected by the server's answer.
+    const bump = (n: number, v: Set<string>) => {
+      setVoted(v)
+      setBoard((b) => b && { ...b, posts: b.posts.map((p) => (p.id === post.id ? { ...p, votes: n } : p)) })
+    }
+    const next = new Set(voted)
+    if (was) next.delete(post.id)
+    else next.add(post.id)
+    bump(post.votes + (was ? -1 : 1), next)
+    try {
+      const r = await client.call<{ votes: number; voted: boolean }>({ op: 'vote', postId: post.id }, user)
+      const fixed = new Set(next)
+      if (r.voted) fixed.add(post.id)
+      else fixed.delete(post.id)
+      bump(r.votes, fixed)
+    } catch {
+      bump(post.votes, voted)
+    }
+  }
+
+  const comment = async (post: Post, body: string, parentId: string | null) => {
+    if (!user) throw new Error('Sign in with Google first.')
+    const r = await client.call<{ comment: Comment }>({ op: 'comment', postId: post.id, body, parentId }, user)
+    setBoard((b) => b && { ...b, mine: { posts: b.mine?.posts ?? [], votes: b.mine?.votes ?? [], comments: [...(b.mine?.comments ?? []), r.comment] } })
+  }
+
+  const post = async (p: { kind: Kind; title: string; body: string; platforms: Platform[]; version: string }) => {
+    // Right after the sign in popup the user state may not have arrived yet; ask the client again.
+    const u = user ?? (await new Promise<BoardUser | null>((resolve) => {
+      const stop = client.watchUser((x) => { if (x) { resolve(x); setTimeout(() => stop(), 0) } })
+      setTimeout(() => resolve(null), 10000)
+    }))
+    if (!u) throw new Error('Sign in did not finish. Try again.')
+    const r = await client.call<{ post: Post }>({ op: 'post', ...p }, u)
+    setBoard((b) => b && { ...b, mine: { posts: [r.post, ...(b.mine?.posts ?? [])], comments: b.mine?.comments ?? [], votes: b.mine?.votes ?? [] } })
+  }
+
+  const stats = board?.stats
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
+      <section className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-end">
+        <div>
+          <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-tight text-ink sm:text-5xl">
+            Found a gap? <span className="text-primary">Tell us.</span><br />We fix it in the open.
+          </h1>
+          <p className="mt-4 max-w-md text-lg text-ink-muted">
+            Report a bug, ask for a feature, or vote for what others already said. Every approved post becomes a public GitHub
+            issue, and you see here when it ships.
+          </p>
+        </div>
+        <dl className="grid grid-cols-3 gap-3">
+          {([['posts', stats?.posts], ['fixed or shipped', stats?.done], ['ideas', stats?.ideas]] as const).map(([label, n]) => (
+            <div key={label} className="rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_rgba(15,23,42,.05)]">
+              <dd className="text-3xl font-bold tracking-tight">{n ?? '·'}</dd>
+              <dt className="text-[13px] text-ink-muted">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {board && <div className="mt-8"><Roadmap posts={board.posts} onOpen={open} /></div>}
+
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_330px]">
+        <div className="min-w-0">
+          <div className="mb-3.5 flex flex-wrap items-center gap-2">
+            <Segmented label="Show" value={filter} onChange={setFilter} options={[['all', 'All'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['done', 'Shipped']]} />
+            <label className="min-w-[140px] flex-1">
+              <span className="sr-only">Search posts</span>
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts"
+                className="w-full rounded-xl bg-surface px-3.5 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40" />
+            </label>
+            <Segmented label="Sort" value={sort} onChange={setSort} options={[['top', 'Top'], ['new', 'New']]} />
+          </div>
+          {loadErr && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not load the board: {loadErr}</p>}
+          {!board && !loadErr && <p className="text-ink-muted">Loading the board…</p>}
+          {board && shown.length === 0 && (
+            <p className="rounded-[22px] bg-surface p-8 text-center text-ink-muted">
+              {query || filter !== 'all' ? 'Nothing matches.' : 'No posts yet. Be the first.'}
+            </p>
+          )}
+          <div className="space-y-3">
+            {shown.map((p) => (
+              <PostCard key={p.id} post={p} voted={voted.has(p.id)} open={openId === p.id} user={user}
+                comments={allComments.filter((c) => c.postId === p.id).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))}
+                onToggle={() => setOpenId(openId === p.id ? null : p.id)}
+                onVote={() => void vote(p)}
+                onSignIn={() => void signIn().catch(() => undefined)}
+                onComment={(body, parentId) => comment(p, body, parentId)} />
+            ))}
+          </div>
+        </div>
+        <aside className="lg:sticky lg:top-24">
+          <Composer posts={board?.posts ?? []} user={user} onSignIn={signIn} onPost={post} onOpen={open} />
+          <p className="mt-3 px-2 text-xs text-ink-muted">
+            Prefer GitHub? Browse the{' '}
+            <a className="font-semibold text-primary hover:underline" href="https://github.com/khaleel-git/blockerflow.net/issues" target="_blank" rel="noopener noreferrer">issues</a>.
+            For something private, write to <a className="font-semibold text-primary hover:underline" href="mailto:support@blockerflow.net">support@blockerflow.net</a>.
+          </p>
+        </aside>
+      </div>
+    </div>
+  )
+}

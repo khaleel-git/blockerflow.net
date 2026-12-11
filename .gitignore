@@ -3,3 +3,12 @@ dist
 .wrangler
 *.local
 CLAUDE.md
+
+# Local working files that must never reach this public repo
+.DS_Store
+venv/
+App_Screenshots/
+ad-video/
+demo-videos/
+demo-videos-pipeline.zip
+.claude/

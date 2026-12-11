@@ -18,7 +18,10 @@ export function Nav() {
           <Link to="/guide/" className="hidden hover:text-ink sm:inline">
             Setup
           </Link>
-          <Link to="/privacy/" className="hidden hover:text-ink sm:inline">
+          <Link to="/feedback/" className="hidden hover:text-ink sm:inline">
+            Feedback
+          </Link>
+          <Link to="/privacy/" className="hidden hover:text-ink lg:inline">
             Privacy
           </Link>
           <Link

@@ -1,0 +1,174 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { Feedback, ago } from './Feedback'
+import { BoardTab, type Queue } from './AdminBoard'
+import { similarPosts, statusLabel, type Board, type BoardUser, type FeedbackClient, type Post } from '../lib/feedback/api'
+import { getRouteMeta } from '../seo/routes'
+
+const post = (p: Partial<Post>): Post => ({
+  id: 'p1aaaaaaaaaa', kind: 'idea', title: 'Blockerflow for iPhone', body: 'Please', platforms: ['iphone'], version: '',
+  author: 'Ayesha R.', status: 'open', votes: 5, comments: 0, createdAt: Date.now() - 86_400_000, shippedIn: '', issue: null, ...p,
+})
+
+const board: Board = {
+  posts: [
+    post({ id: 'iphoneaaaaaa', votes: 87, status: 'planned', issue: { number: 14, url: 'https://github.com/khaleel-git/blockerflow.net/issues/14' }, comments: 1 }),
+    post({ id: 'servicebbbbb', kind: 'bug', title: 'Accessibility service turns off overnight', body: 'Every morning it is off.', platforms: ['android'], votes: 23, status: 'building' }),
+    post({ id: 'upicccccccccc', title: 'Pause for a UPI payment', status: 'done', shippedIn: '1.0.36', votes: 9 }),
+  ],
+  comments: [{ id: 'c1aaaaaaaaaa', postId: 'iphoneaaaaaa', parentId: null, author: 'Khaleel', body: 'On the roadmap.', team: true, source: 'board', createdAt: Date.now(), status: 'approved' }],
+  stats: { posts: 3, done: 1, bugs: 1, ideas: 2 },
+}
+
+const user: BoardUser = { uid: 'u1', displayName: 'Test User', getIdToken: async () => 'tok' }
+
+function fake(signedIn: boolean, reply: (b: Record<string, unknown>) => unknown = () => ({})) {
+  const call = vi.fn(async (b: Record<string, unknown>) => {
+    if (b.op === 'board') return structuredClone({ ...board, ...(signedIn ? { mine: { posts: [], comments: [], votes: ['servicebbbbb'] } } : {}) })
+    const r = reply(b)
+    if (r instanceof Error) throw r
+    return r
+  })
+  const client: FeedbackClient = {
+    call: call as unknown as FeedbackClient['call'],
+    watchUser: (cb) => { cb(signedIn ? user : null); return () => {} },
+    signIn: vi.fn(async () => {}),
+  }
+  return { client, call }
+}
+
+const renderPage = (client: FeedbackClient) => render(<MemoryRouter><Feedback client={client} /></MemoryRouter>)
+
+describe('Feedback page', () => {
+  it('reads the board signed out and shows posts, roadmap and stats', async () => {
+    const { client, call } = fake(false)
+    renderPage(client)
+    expect(await screen.findByRole('article', { name: 'Accessibility service turns off overnight' })).toBeInTheDocument()
+    expect(call).toHaveBeenCalledWith({ op: 'board' }, null)
+    const road = screen.getByRole('region', { name: 'Roadmap' })
+    expect(within(road).getByText('Blockerflow for iPhone')).toBeInTheDocument()
+    expect(within(road).getByText('1.0.36')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '#14' })).toHaveAttribute('href', 'https://github.com/khaleel-git/blockerflow.net/issues/14')
+    expect(screen.getByText('Fixing')).toBeInTheDocument()
+  })
+
+  it('sorts by votes and filters bugs', async () => {
+    const { client } = fake(false)
+    renderPage(client)
+    await screen.findAllByRole('article')
+    expect(screen.getAllByRole('article')[0]).toHaveAccessibleName('Blockerflow for iPhone')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Bugs' }))
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('asks to sign in instead of voting when signed out', async () => {
+    const { client, call } = fake(false)
+    renderPage(client)
+    fireEvent.click(await screen.findByRole('button', { name: /I want this, 87 votes/ }))
+    await waitFor(() => expect(client.signIn).toHaveBeenCalled())
+    expect(call).not.toHaveBeenCalledWith(expect.objectContaining({ op: 'vote' }), expect.anything())
+  })
+
+  it('votes signed in and keeps the server count', async () => {
+    const { client, call } = fake(true, (b) => (b.op === 'vote' ? { votes: 88, voted: true } : {}))
+    renderPage(client)
+    fireEvent.click(await screen.findByRole('button', { name: /I want this, 87 votes/ }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'vote', postId: 'iphoneaaaaaa' }, user))
+    expect(await screen.findByRole('button', { name: /I want this, 88 votes/ })).toHaveAttribute('aria-pressed', 'true')
+    // The vote the server already had is shown as pressed.
+    expect(screen.getByRole('button', { name: /Me too, 23 votes/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opens a thread with the team reply and posts a comment that waits for review', async () => {
+    const { client, call } = fake(true, (b) => (b.op === 'comment'
+      ? { comment: { id: 'c2bbbbbbbbbb', postId: 'iphoneaaaaaa', parentId: null, author: 'Test U.', body: 'Me too', team: false, source: 'board', createdAt: Date.now(), status: 'pending' } }
+      : {}))
+    renderPage(client)
+    fireEvent.click(await screen.findByRole('button', { name: '💬 1 comment' }))
+    expect(screen.getByText('On the roadmap.')).toBeInTheDocument()
+    expect(screen.getByText('Blockerflow')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Me too' } })
+    fireEvent.click(within(screen.getByRole('article', { name: 'Blockerflow for iPhone' })).getByRole('button', { name: 'Post' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'comment', postId: 'iphoneaaaaaa', body: 'Me too', parentId: null }, user))
+    expect(await screen.findByText(/Waiting for review, only you see this/)).toBeInTheDocument()
+  })
+
+  it('suggests an existing post while typing a similar title, then posts', async () => {
+    const { client, call } = fake(true, (b) => (b.op === 'post' ? { post: post({ id: 'newxxxxxxxxx', kind: 'bug', title: String(b.title), status: 'pending', votes: 0 }) } : {}))
+    renderPage(client)
+    await screen.findAllByRole('article')
+    const form = screen.getByRole('form', { name: 'New post' })
+    fireEvent.change(within(form).getByPlaceholderText(/What is broken/), { target: { value: 'Accessibility service off every morning' } })
+    expect(within(form).getByText('Already posted?')).toBeInTheDocument()
+    fireEvent.change(within(form).getByPlaceholderText(/What happened/), { target: { value: 'It switches off at night on my Redmi.' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Post' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({
+      op: 'post', kind: 'bug', title: 'Accessibility service off every morning', body: 'It switches off at night on my Redmi.', platforms: ['android'], version: '',
+    }, user))
+    expect(await screen.findByText('Thanks, it is in.')).toBeInTheDocument()
+    expect(screen.getAllByText('Waiting for review. Only you can see it until it is checked.')).toHaveLength(1)
+  })
+
+  it('shows the server error when posting fails', async () => {
+    const { client } = fake(true, () => new Error('That is the limit for today. Try again tomorrow.'))
+    renderPage(client)
+    await screen.findAllByRole('article')
+    const form = screen.getByRole('form', { name: 'New post' })
+    fireEvent.click(within(form).getByRole('radio', { name: /Idea/ }))
+    fireEvent.change(within(form).getByPlaceholderText(/What would you like/), { target: { value: 'Dark mode for Windows' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Post' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('limit for today')
+  })
+
+  it('has indexable meta within limits', () => {
+    const m = getRouteMeta('/feedback')
+    expect(m.noindex).toBeFalsy()
+    expect(m.title.length).toBeLessThanOrEqual(65)
+    expect(m.description.length).toBeLessThanOrEqual(160)
+  })
+})
+
+describe('feedback helpers', () => {
+  it('similarPosts matches on shared words, not on filler', () => {
+    expect(similarPosts('iPhone version please', board.posts).map((p) => p.id)).toEqual(['iphoneaaaaaa'])
+    expect(similarPosts('Blockerflow on iPhone', board.posts)).toEqual([])
+    expect(similarPosts('accessibility service stops overnight', board.posts).map((p) => p.id)).toEqual(['servicebbbbb'])
+  })
+  it('statusLabel says Fixed for bugs and Shipped for ideas', () => {
+    expect(statusLabel({ kind: 'bug', status: 'done', shippedIn: '1.0.37' })).toBe('Fixed in 1.0.37')
+    expect(statusLabel({ kind: 'idea', status: 'done', shippedIn: '' })).toBe('Shipped')
+    expect(statusLabel({ kind: 'idea', status: 'declined', shippedIn: '' })).toBe('Not planned')
+  })
+  it('ago reads like a person', () => {
+    const now = Date.UTC(2026, 11, 11, 12)
+    expect(ago(now - 60_000, now)).toBe('just now')
+    expect(ago(now - 3 * 86_400_000, now)).toBe('3 days ago')
+    expect(ago(null, now)).toBe('')
+  })
+})
+
+describe('Admin board tab', () => {
+  const owner = { uid: 'o', email: 'owner@example.com', displayName: 'O', getIdToken: async () => 't' }
+  const queue: Queue = {
+    posts: [{ ...post({ id: 'pendaaaaaaaa', title: 'Spammy?', status: 'pending' }), email: 'a@example.com', uid: 'ua', githubPending: false, mergedInto: '',
+      ai: { verdict: 'spam', reason: 'link drop', kind: 'other', duplicateOf: '' } }],
+    comments: [{ id: 'cmaaaaaaaaaa', postId: 'iphoneaaaaaa', parentId: null, author: 'B', body: 'nice', team: false, source: 'board', createdAt: 1, status: 'pending',
+      email: 'b@example.com', uid: 'ub', ai: { verdict: 'ok', reason: 'fine', kind: 'other', duplicateOf: '' }, postTitle: 'Blockerflow for iPhone' }],
+    all: [{ ...board.posts[0], email: 'c@example.com', uid: 'uc', githubPending: false, mergedInto: '', ai: null }],
+  }
+  it('shows the Gemini verdict and approves, rejects and sets status', async () => {
+    const call = vi.fn(async (_u: unknown, b: Record<string, unknown>) => (b.op === 'queue' ? queue : { ok: true }))
+    render(<BoardTab call={call as never} user={owner} />)
+    expect(await screen.findByText(/Gemini: spam/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Approve + GitHub issue' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith(owner, { op: 'approve', type: 'post', id: 'pendaaaaaaaa' }))
+    const c = screen.getByRole('article', { name: 'Comment by B' })
+    fireEvent.click(within(c).getByRole('button', { name: 'Reject' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith(owner, { op: 'reject', type: 'comment', id: 'cmaaaaaaaaaa' }))
+    fireEvent.change(screen.getByLabelText('Status of Blockerflow for iPhone'), { target: { value: 'done' } })
+    fireEvent.change(screen.getByLabelText('Shipped in'), { target: { value: '1.0.37' } })
+    fireEvent.click(within(screen.getByRole('article', { name: 'Published Blockerflow for iPhone' })).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith(owner, { op: 'status', id: 'iphoneaaaaaa', status: 'done', shippedIn: '1.0.37' }))
+  })
+})

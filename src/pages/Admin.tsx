@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { CATEGORY_NAMES, PLATFORM_NAMES, seenText } from '../lib/dashboard/model'
 import type { DashboardUser } from '../lib/dashboard/firebase'
+import { BoardTab } from './AdminBoard'
 
 /**
  * blockerflow.net/admin (noindex, not linked): the owner's view of every account. Every number
@@ -15,6 +16,8 @@ export interface AdminApi {
   signIn: () => Promise<void>
   signOut: () => Promise<void>
   adminApi: <T>(user: DashboardUser, body: Record<string, unknown>) => Promise<T>
+  /** The feedback board's moderation calls (feedbackApi). */
+  feedbackApi?: <T>(user: DashboardUser, body: Record<string, unknown>) => Promise<T>
 }
 
 interface Overview {
@@ -913,7 +916,7 @@ export function Admin({ api: given }: { api?: AdminApi }) {
   // The section and the open user are in the address (?tab=users&user=...), so the browser's Back
   // button steps back through them like pages; it used to leave the admin (owner, 2026-11-12).
   const [params, setParams] = useSearchParams()
-  const TABS = ['overview', 'users', 'reports', 'mail', 'analytics', 'docs'] as const
+  const TABS = ['overview', 'users', 'reports', 'board', 'mail', 'analytics', 'docs'] as const
   type Tab = typeof TABS[number]
   const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview'
   const openUid = tab === 'users' ? params.get('user') : null
@@ -949,7 +952,7 @@ export function Admin({ api: given }: { api?: AdminApi }) {
             {TABS.map((t) => (
               <button key={t} type="button" onClick={() => go(t)}
                 className={cx('rounded-full px-4 py-1.5 text-sm font-semibold', tab === t ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}>
-                {{ overview: 'Overview', users: 'Users', reports: 'Reports', mail: 'Mail', analytics: 'Analytics', docs: 'Docs' }[t]}
+                {{ overview: 'Overview', users: 'Users', reports: 'Reports', board: 'Board', mail: 'Mail', analytics: 'Analytics', docs: 'Docs' }[t]}
               </button>
             ))}
           </nav>
@@ -959,6 +962,9 @@ export function Admin({ api: given }: { api?: AdminApi }) {
             : <UsersTab api={api} user={user} onOpen={(uid) => go('users', uid)} />)}
           {tab === 'analytics' && <AnalyticsTab api={api} user={user} />}
           {tab === 'reports' && <ReportsTab api={api} user={user} onOpenUser={(uid) => go('users', uid)} />}
+          {tab === 'board' && (api.feedbackApi
+            ? <BoardTab call={api.feedbackApi} user={user} />
+            : <p className="mt-6 text-ink-muted">The board is not available.</p>)}
           {tab === 'mail' && <MailTab api={api} user={user} />}
           {tab === 'docs' && <DocsTab api={api} user={user} />}
         </>

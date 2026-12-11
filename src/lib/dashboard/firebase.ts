@@ -121,3 +121,16 @@ export async function adminApi<T = unknown>(user: DashboardUser, body: Record<st
   if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`)
   return json
 }
+
+/** The feedback board's moderation calls (feedbackApi; the server checks the admin email on every admin op). */
+export async function feedbackApi<T = unknown>(user: DashboardUser, body: Record<string, unknown>): Promise<T> {
+  const token = await user.getIdToken()
+  const res = await fetch(FUNCTIONS_BASE_URL + 'feedbackApi', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const json = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`)
+  return json
+}

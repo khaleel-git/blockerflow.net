@@ -13,6 +13,7 @@ import { NotFound } from './pages/NotFound'
 import { Marketing } from './pages/Marketing'
 import { Dashboard } from './pages/Dashboard'
 import { Admin } from './pages/Admin'
+import { Feedback } from './pages/Feedback'
 
 /** A new page should open at the top, not at the previous page's scroll position. A #hash opens at that section. */
 function ScrollToTop() {
@@ -39,6 +40,7 @@ export function AppRoutes() {
         <Route path="/guides" element={<Guides />} />
         <Route path="/guides/:slug" element={<Article />} />
         <Route path="/support" element={<Support />} />
+        <Route path="/feedback" element={<Feedback />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/marketing" element={<Marketing />} />

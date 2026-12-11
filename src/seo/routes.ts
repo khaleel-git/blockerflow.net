@@ -52,6 +52,12 @@ export const ROUTE_META: RouteMeta[] = [
       'Blockerflow is free. See what donations pay for, pick an amount, and see how many days of Mac and Windows app signing it covers.',
   },
   {
+    path: '/feedback',
+    title: 'Feedback: Report a Bug or Request a Feature — Blockerflow',
+    description:
+      'Report a Blockerflow bug or ask for a feature, vote and comment. Every approved post becomes a public GitHub issue you can follow until it ships.',
+  },
+  {
     path: '/privacy',
     title: 'Privacy Policy — Blockerflow',
     description:
