@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { usePageMeta } from '../hooks/usePageMeta'
 import {
   PLATFORM_NAMES,
@@ -559,9 +559,9 @@ function JustShipped({ posts, onOpen, onAll }: { posts: Post[]; onOpen: (id: str
             <p className="text-sm text-ink-muted">{items.length} {items.length === 1 ? 'fix' : 'fixes and features'}{onAndroid ? ', on Google Play now' : ''}</p>
           </div>
         </div>
-        <ul className="grid gap-2 sm:grid-cols-2 sm:border-l sm:border-slate-100 sm:pl-6">
+        <ul className="grid min-w-0 gap-2 sm:grid-cols-2 sm:border-l sm:border-slate-100 sm:pl-6">
           {items.slice(0, 7).map((p, i) => (
-            <li key={p.id} className="motion-safe:animate-dot-in" style={{ animationDelay: `${120 + i * 50}ms` }}>
+            <li key={p.id} className="min-w-0 motion-safe:animate-dot-in" style={{ animationDelay: `${120 + i * 50}ms` }}>
               <button type="button" onClick={() => onOpen(p.id)}
                 className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-emerald-50/70 px-3 py-2 text-left text-[13px] text-emerald-950 ring-1 ring-emerald-100 transition hover:bg-emerald-100">
                 <span aria-hidden="true" className="text-emerald-600">✓</span><span className="truncate">{p.title}</span>
@@ -579,44 +579,74 @@ function JustShipped({ posts, onOpen, onAll }: { posts: Post[]; onOpen: (id: str
   )
 }
 
-/** Shipped share as a ring, plus where people ask from. */
+const PLATFORM_COLOR: Record<string, string> = { android: '#22A55B', mac: '#64748B', windows: '#0EA5E9' }
+
+/**
+ * Shipped share as a ring that draws itself once, the count rising with it; beside it the posts
+ * being built, the votes cast and which devices people ask about, as bars that grow in turn.
+ */
 function Pulse({ posts, stats }: { posts: Post[]; stats?: Board['stats'] }) {
-  const done = useCountUp(stats?.done)
-  const total = useCountUp(stats?.posts)
+  const gid = useId()
+  const done = useCountUp(stats?.done, 1200)
+  const building = useCountUp(stats ? posts.filter((p) => p.status === 'building').length : undefined)
   const votes = useCountUp(stats ? posts.reduce((a, p) => a + p.votes, 0) : undefined)
   const share = stats && stats.posts ? stats.done / stats.posts : 0
-  const r = 34, c = 2 * Math.PI * r
+  const r = 50, c = 2 * Math.PI * r
   const perPlatform = (['android', 'mac', 'windows'] as Platform[]).map((pl) => [pl, posts.filter((p) => p.platforms.includes(pl)).length] as const)
   const most = Math.max(1, ...perPlatform.map(([, n]) => n))
   if (!stats) return (
-    <div aria-busy="true" aria-label="Loading the numbers" className={cx(CARD, 'grid grid-cols-[auto_1fr] items-center gap-5 p-5')}>
-      <Skel className="h-[88px] w-[88px] rounded-full" />
-      <div className="space-y-3">{[70, 55, 90, 40, 50].map((w, i) => <Skel key={i} className="h-3 rounded-full" w={w} />)}</div>
+    <div aria-busy="true" aria-label="Loading the numbers" className={cx(CARD, 'grid grid-cols-[auto_1fr] items-center gap-6 p-6')}>
+      <Skel className="h-[124px] w-[124px] rounded-full" />
+      <div className="space-y-3">{[55, 70, 90, 40, 50].map((w, i) => <Skel key={i} className="h-3 rounded-full" w={w} />)}</div>
     </div>
   )
   return (
-    <div className={cx(CARD, 'grid grid-cols-[auto_1fr] items-center gap-5 p-5')}>
-      <div className="relative h-[88px] w-[88px]">
-        <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
-          <circle cx="44" cy="44" r={r} fill="none" stroke="#E2E8F0" strokeWidth="9" />
-          <circle cx="44" cy="44" r={r} fill="none" stroke="#059669" strokeWidth="9" strokeLinecap="round"
-            strokeDasharray={c} strokeDashoffset={c * (1 - share)} className="transition-[stroke-dashoffset] duration-[1400ms] ease-out" />
+    <div className={cx(CARD, 'relative grid grid-cols-[auto_1fr] items-center gap-4 overflow-hidden p-5 sm:gap-6 sm:p-6')}>
+      <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-10 h-44 w-44 rounded-full bg-emerald-400/10 blur-2xl" />
+      <figure className="relative m-0 h-[104px] w-[104px] sm:h-[124px] sm:w-[124px]" aria-label={`${stats.done} of ${stats.posts} posts shipped`}>
+        <svg viewBox="0 0 124 124" className="h-full w-full -rotate-90" aria-hidden="true">
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#34D399" />
+              <stop offset="100%" stopColor="#047857" />
+            </linearGradient>
+          </defs>
+          <circle cx="62" cy="62" r={r} fill="none" stroke="#EEF2F6" strokeWidth="8" />
+          <circle cx="62" cy="62" r={r} fill="none" stroke={`url(#${gid})`} strokeWidth="8" strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={c * (1 - share)}
+            className="motion-safe:animate-ring-draw" style={{ ['--ring-c' as string]: c }} />
         </svg>
-        <span className="absolute inset-0 grid place-items-center text-center leading-none">
-          <span><b className="block text-2xl tabular-nums">{done ?? '·'}</b><small className="text-[10px] text-ink-muted">of {total ?? '·'}</small></span>
-        </span>
-      </div>
-      <dl className="min-w-0 space-y-1.5 text-[13px]">
-        <div className="flex justify-between gap-2"><dt className="text-ink-muted">Fixed or shipped</dt><dd className="font-semibold tabular-nums">{done ?? '·'}</dd></div>
-        <div className="flex justify-between gap-2"><dt className="text-ink-muted">Votes cast</dt><dd className="font-semibold tabular-nums">{votes ?? '·'}</dd></div>
-        {perPlatform.map(([pl, n]) => (
-          <div key={pl} className="grid grid-cols-[64px_1fr_auto] items-center gap-2">
-            <dt className="text-ink-muted">{PLATFORM_NAMES[pl]}</dt>
-            <dd className="h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-primary/70 transition-[width] duration-1000" style={{ width: `${(n / most) * 100}%` }} /></dd>
-            <dd className="text-xs tabular-nums text-ink-muted">{n}</dd>
+        <figcaption className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="font-display text-[30px] font-bold leading-none sm:text-[34px] tabular-nums tracking-tight text-ink">{done}</span>
+          <span className="mt-1.5 text-[11px] font-medium leading-none text-ink-muted">of {stats.posts} shipped</span>
+        </figcaption>
+      </figure>
+      <div className="relative min-w-0">
+        <dl className="grid grid-cols-2 gap-2">
+          <div className="rounded-2xl bg-primary-bg/70 px-3 py-2">
+            <dt className="text-[11px] font-medium text-primary">Building</dt>
+            <dd className="font-display text-xl font-bold tabular-nums text-ink">{building}</dd>
           </div>
-        ))}
-      </dl>
+          <div className="rounded-2xl bg-amber-50 px-3 py-2">
+            <dt className="text-[11px] font-medium text-amber-700">Votes</dt>
+            <dd className="font-display text-xl font-bold tabular-nums text-ink">{votes}</dd>
+          </div>
+        </dl>
+        <dl className="mt-3.5 space-y-2 text-[13px]">
+          {perPlatform.map(([pl, n], i) => (
+            <div key={pl} className="grid grid-cols-[64px_1fr_20px] items-center gap-2 sm:grid-cols-[68px_1fr_22px] sm:gap-2.5">
+              <dt className="flex items-center gap-1.5 text-ink-muted">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PLATFORM_COLOR[pl] }} />{PLATFORM_NAMES[pl]}
+              </dt>
+              <dd className="h-2 overflow-hidden rounded-full bg-slate-100">
+                <span className="block h-full origin-left rounded-full motion-safe:animate-bar-grow"
+                  style={{ width: `${Math.max(4, (n / most) * 100)}%`, background: PLATFORM_COLOR[pl], animationDelay: `${400 + i * 140}ms` }} />
+              </dd>
+              <dd className="text-right text-xs font-semibold tabular-nums text-ink">{n}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   )
 }
