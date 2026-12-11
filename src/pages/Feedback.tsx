@@ -69,7 +69,32 @@ function Avatar({ name, team }: { name: string; team?: boolean }) {
   )
 }
 
-function CommentRow({ c, reply }: { c: Comment; reply?: boolean }) {
+function AnonymousToggle({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-muted">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-[var(--color-primary)]" />
+      Anonymous
+    </label>
+  )
+}
+
+type Remove = (type: 'post' | 'comment', id: string) => Promise<void>
+
+function DeleteButton({ what, onConfirm }: { what: 'post' | 'comment'; onConfirm: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <button type="button" disabled={busy} className="text-red-600 hover:underline disabled:opacity-40"
+      onClick={async () => {
+        if (!window.confirm(`Delete this ${what}? It disappears from the board and cannot be brought back.`)) return
+        setBusy(true)
+        try { await onConfirm() } catch (e) { window.alert((e as Error).message) } finally { setBusy(false) }
+      }}>
+      {busy ? 'Deleting…' : 'Delete'}
+    </button>
+  )
+}
+
+function CommentRow({ c, reply, own, onRemove }: { c: Comment; reply?: boolean; own: boolean; onRemove: Remove }) {
   const waiting = c.status === 'pending'
   return (
     <li className={cx('flex gap-2.5', reply && 'ml-10', waiting && 'opacity-60')}>
@@ -81,6 +106,7 @@ function CommentRow({ c, reply }: { c: Comment; reply?: boolean }) {
           <span className="ml-1.5 text-xs text-ink-muted">{ago(c.createdAt)}{c.source === 'github' ? ' · on GitHub' : ''}</span>
           {waiting && <span className="ml-1.5 text-xs font-semibold text-amber-700">· Waiting for review, only you see this</span>}
           {c.status === 'rejected' && <span className="ml-1.5 text-xs font-semibold text-ink-muted">· Not published</span>}
+          {own && <span className="ml-1.5 text-xs">· <DeleteButton what="comment" onConfirm={() => onRemove('comment', c.id)} /></span>}
         </p>
         <p className="mt-0.5 whitespace-pre-line break-words text-sm text-ink">{c.body}</p>
       </div>
@@ -88,14 +114,17 @@ function CommentRow({ c, reply }: { c: Comment; reply?: boolean }) {
   )
 }
 
-function Thread({ post, comments, user, onSignIn, onComment }: {
+function Thread({ post, comments, user, onSignIn, onComment, own, onRemove }: {
+  own: Set<string>
+  onRemove: Remove
   post: Post
   comments: Comment[]
   user: BoardUser | null | undefined
   onSignIn: () => void
-  onComment: (body: string, parentId: string | null) => Promise<void>
+  onComment: (body: string, parentId: string | null, anonymous: boolean) => Promise<void>
 }) {
   const [text, setText] = useState('')
+  const [anonymous, setAnonymous] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const top = comments.filter((c) => !c.parentId || !comments.some((x) => x.id === c.parentId))
@@ -105,7 +134,7 @@ function Thread({ post, comments, user, onSignIn, onComment }: {
     setBusy(true)
     setErr(null)
     try {
-      await onComment(text.trim(), null)
+      await onComment(text.trim(), null, anonymous)
       setText('')
     } catch (x) {
       setErr((x as Error).message)
@@ -119,18 +148,21 @@ function Thread({ post, comments, user, onSignIn, onComment }: {
       <ul className="space-y-3">
         {top.map((c) => (
           <li key={c.id} className="list-none space-y-3">
-            <ul><CommentRow c={c} /></ul>
-            <ul className="space-y-3">{comments.filter((r) => r.parentId === c.id).map((r) => <CommentRow key={r.id} c={r} reply />)}</ul>
+            <ul><CommentRow c={c} own={own.has(c.id)} onRemove={onRemove} /></ul>
+            <ul className="space-y-3">{comments.filter((r) => r.parentId === c.id).map((r) => <CommentRow key={r.id} c={r} reply own={own.has(r.id)} onRemove={onRemove} />)}</ul>
           </li>
         ))}
       </ul>
       {user ? (
+        <>
         <form onSubmit={submit} className="mt-3 flex gap-2">
           <label className="sr-only" htmlFor={`c-${post.id}`}>Add a comment</label>
           <input id={`c-${post.id}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Add a comment…"
             className="min-w-0 flex-1 rounded-xl bg-slate-100 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
           <button type="submit" disabled={busy || !text.trim()} className="rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-40">Post</button>
         </form>
+        <div className="mt-1.5"><AnonymousToggle id={`anon-${post.id}`} checked={anonymous} onChange={setAnonymous} /></div>
+        </>
       ) : (
         <button type="button" onClick={onSignIn} className="mt-3 text-sm font-semibold text-primary hover:underline">Sign in with Google to comment</button>
       )}
@@ -139,7 +171,9 @@ function Thread({ post, comments, user, onSignIn, onComment }: {
   )
 }
 
-function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignIn, onComment }: {
+function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignIn, onComment, own, onRemove }: {
+  own: Set<string>
+  onRemove: Remove
   post: Post
   comments: Comment[]
   voted: boolean
@@ -148,7 +182,7 @@ function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignI
   onToggle: () => void
   onVote: () => void
   onSignIn: () => void
-  onComment: (body: string, parentId: string | null) => Promise<void>
+  onComment: (body: string, parentId: string | null, anonymous: boolean) => Promise<void>
 }) {
   const hidden = post.status === 'pending' || post.status === 'rejected'
   return (
@@ -186,8 +220,9 @@ function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignI
             const url = `${window.location.origin}/feedback/#post-${post.id}`
             void navigator.clipboard?.writeText(url)
           }}>Copy link</button>
+          {own.has(post.id) && <DeleteButton what="post" onConfirm={() => onRemove('post', post.id)} />}
         </div>
-        {open && <Thread post={post} comments={comments} user={user} onSignIn={onSignIn} onComment={onComment} />}
+        {open && <Thread post={post} comments={comments} user={user} onSignIn={onSignIn} onComment={onComment} own={own} onRemove={onRemove} />}
       </div>
     </article>
   )
@@ -197,7 +232,7 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
   posts: Post[]
   user: BoardUser | null | undefined
   onSignIn: () => Promise<void>
-  onPost: (p: { kind: Kind; title: string; body: string; platforms: Platform[]; version: string }) => Promise<void>
+  onPost: (p: { kind: Kind; title: string; body: string; platforms: Platform[]; version: string; anonymous: boolean }) => Promise<void>
   onOpen: (id: string) => void
 }) {
   const [kind, setKind] = useState<Kind>('bug')
@@ -205,10 +240,12 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [version, setVersion] = useState('')
+  const [anonymous, setAnonymous] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const dupes = useMemo(() => similarPosts(title, posts), [title, posts])
+  const iphonePost = useMemo(() => posts.find((p) => p.platforms.includes('iphone') && /iphone/i.test(p.title) && p.status !== 'done'), [posts])
   // The same minimums the server checks, said out loud: a grey button alone left people stuck (owner, 2026-12-11).
   const missing = title.trim().length < 6 ? `The title needs at least 6 characters (${title.trim().length} now).`
     : platforms.length === 0 ? 'Pick at least one platform.'
@@ -222,7 +259,7 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
     setBusy(true)
     try {
       if (!user) await onSignIn()
-      await onPost({ kind, title: title.trim(), body: body.trim(), platforms, version: version.trim() })
+      await onPost({ kind, title: title.trim(), body: body.trim(), platforms, version: version.trim(), anonymous })
       setSent(true)
       setTitle('')
       setBody('')
@@ -258,13 +295,24 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Platforms">
-        {PLATFORMS.map((p) => (
+        {PLATFORMS.map((p) => p === 'iphone' ? (
+          // There is no iPhone app yet (owner 2026-12-11): the chip cannot be picked; the link sends people to vote for it.
+          <span key={p} aria-disabled="true" title="There is no iPhone app yet"
+            className="cursor-not-allowed rounded-full px-3 py-1 text-[12.5px] text-slate-400 ring-1 ring-outline/70">
+            iPhone (soon)
+          </span>
+        ) : (
           <button key={p} type="button" aria-pressed={platforms.includes(p)} onClick={() => toggle(p)}
             className={cx('rounded-full px-3 py-1 text-[12.5px]', platforms.includes(p) ? 'bg-ink text-white' : 'ring-1 ring-outline text-ink-muted')}>
             {PLATFORM_NAMES[p]}
           </button>
         ))}
       </div>
+      {iphonePost && (
+        <button type="button" onClick={() => onOpen(iphonePost.id)} className="mt-1.5 text-xs text-ink-muted hover:text-primary">
+          No iPhone app yet. <span className="font-semibold text-primary">Vote for it</span> ({iphonePost.votes})
+        </button>
+      )}
       <label className="mt-3 block">
         <span className="sr-only">Title</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required className={field}
@@ -289,6 +337,7 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
         <span className="sr-only">App version and device</span>
         <input value={version} onChange={(e) => setVersion(e.target.value)} maxLength={80} className={field} placeholder="App version and device (optional)" />
       </label>
+      <div className="mt-2"><AnonymousToggle id="anon-new-post" checked={anonymous} onChange={setAnonymous} /></div>
       <button type="submit" disabled={busy || missing !== null}
         className="mt-3 w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white disabled:opacity-40">
         {busy ? 'Posting…' : user ? 'Post' : 'Sign in with Google and post'}
@@ -297,7 +346,7 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
       {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
       <p className="mt-3 text-xs leading-relaxed text-ink-muted">
         Every post is checked before it is public, then copied to a public GitHub issue. Your name shows there and here as first name
-        and initial; your email is never shown. Please do not paste links to explicit sites or pictures of them.
+        and initial, or as Anonymous if you tick it; your email is never shown. Please do not paste links to explicit sites or pictures of them.
       </p>
     </form>
   )
@@ -390,6 +439,22 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
       })
   }, [allPosts, filter, query, sort])
 
+  const own = useMemo(() => new Set(board?.mine?.own ?? []), [board])
+
+  const remove = async (type: 'post' | 'comment', id: string) => {
+    if (!user) throw new Error('Sign in with Google first.')
+    await client.call({ op: 'delete', type, id }, user)
+    setBoard((b) => {
+      if (!b) return b
+      const keep = <T extends { id: string }>(xs: T[]) => xs.filter((x) => x.id !== id)
+      const removed = type === 'comment' ? [...b.comments, ...(b.mine?.comments ?? [])].find((c) => c.id === id) : undefined
+      const posts = type === 'post' ? keep(b.posts)
+        : b.posts.map((p) => (removed && p.id === removed.postId && removed.status === 'approved' ? { ...p, comments: Math.max(0, p.comments - 1) } : p))
+      const mine = b.mine && { ...b.mine, posts: keep(b.mine.posts), comments: keep(b.mine.comments), own: b.mine.own.filter((x) => x !== id) }
+      return { ...b, posts, comments: keep(b.comments), mine }
+    })
+  }
+
   const vote = async (post: Post) => {
     if (!user) {
       await signIn().catch(() => undefined)
@@ -416,13 +481,13 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
     }
   }
 
-  const comment = async (post: Post, body: string, parentId: string | null) => {
+  const comment = async (post: Post, body: string, parentId: string | null, anonymous: boolean) => {
     if (!user) throw new Error('Sign in with Google first.')
-    const r = await client.call<{ comment: Comment }>({ op: 'comment', postId: post.id, body, parentId }, user)
-    setBoard((b) => b && { ...b, mine: { posts: b.mine?.posts ?? [], votes: b.mine?.votes ?? [], comments: [...(b.mine?.comments ?? []), r.comment] } })
+    const r = await client.call<{ comment: Comment }>({ op: 'comment', postId: post.id, body, parentId, anonymous }, user)
+    setBoard((b) => b && { ...b, mine: { posts: b.mine?.posts ?? [], votes: b.mine?.votes ?? [], comments: [...(b.mine?.comments ?? []), r.comment], own: [...(b.mine?.own ?? []), r.comment.id] } })
   }
 
-  const post = async (p: { kind: Kind; title: string; body: string; platforms: Platform[]; version: string }) => {
+  const post = async (p: { kind: Kind; title: string; body: string; platforms: Platform[]; version: string; anonymous: boolean }) => {
     // Right after the sign in popup the user state may not have arrived yet; ask the client again.
     const u = user ?? (await new Promise<BoardUser | null>((resolve) => {
       const stop = client.watchUser((x) => { if (x) { resolve(x); setTimeout(() => stop(), 0) } })
@@ -430,7 +495,7 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
     }))
     if (!u) throw new Error('Sign in did not finish. Try again.')
     const r = await client.call<{ post: Post }>({ op: 'post', ...p }, u)
-    setBoard((b) => b && { ...b, mine: { posts: [r.post, ...(b.mine?.posts ?? [])], comments: b.mine?.comments ?? [], votes: b.mine?.votes ?? [] } })
+    setBoard((b) => b && { ...b, mine: { posts: [r.post, ...(b.mine?.posts ?? [])], comments: b.mine?.comments ?? [], votes: b.mine?.votes ?? [], own: [...(b.mine?.own ?? []), r.post.id] } })
   }
 
   const stats = board?.stats
@@ -484,7 +549,8 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
                 onToggle={() => setOpenId(openId === p.id ? null : p.id)}
                 onVote={() => void vote(p)}
                 onSignIn={() => void signIn().catch(() => undefined)}
-                onComment={(body, parentId) => comment(p, body, parentId)} />
+                onComment={(body, parentId, anonymous) => comment(p, body, parentId, anonymous)}
+                own={own} onRemove={remove} />
             ))}
           </div>
         </div>

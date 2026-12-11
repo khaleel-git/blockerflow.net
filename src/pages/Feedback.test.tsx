@@ -25,7 +25,7 @@ const user: BoardUser = { uid: 'u1', displayName: 'Test User', getIdToken: async
 
 function fake(signedIn: boolean, reply: (b: Record<string, unknown>) => unknown = () => ({})) {
   const call = vi.fn(async (b: Record<string, unknown>) => {
-    if (b.op === 'board') return structuredClone({ ...board, ...(signedIn ? { mine: { posts: [], comments: [], votes: ['servicebbbbb'] } } : {}) })
+    if (b.op === 'board') return structuredClone({ ...board, ...(signedIn ? { mine: { posts: [], comments: [], votes: ['servicebbbbb'], own: ['servicebbbbb', 'c1aaaaaaaaaa'] } } : {}) })
     const r = reply(b)
     if (r instanceof Error) throw r
     return r
@@ -90,7 +90,7 @@ describe('Feedback page', () => {
     expect(screen.getByText('Blockerflow')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Me too' } })
     fireEvent.click(within(screen.getByRole('article', { name: 'Blockerflow for iPhone' })).getByRole('button', { name: 'Post' }))
-    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'comment', postId: 'iphoneaaaaaa', body: 'Me too', parentId: null }, user))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'comment', postId: 'iphoneaaaaaa', body: 'Me too', parentId: null, anonymous: false }, user))
     expect(await screen.findByText(/Waiting for review, only you see this/)).toBeInTheDocument()
   })
 
@@ -104,7 +104,7 @@ describe('Feedback page', () => {
     fireEvent.change(within(form).getByPlaceholderText(/What happened/), { target: { value: 'It switches off at night on my Redmi.' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Post' }))
     await waitFor(() => expect(call).toHaveBeenCalledWith({
-      op: 'post', kind: 'bug', title: 'Accessibility service off every morning', body: 'It switches off at night on my Redmi.', platforms: ['android'], version: '',
+      op: 'post', kind: 'bug', title: 'Accessibility service off every morning', body: 'It switches off at night on my Redmi.', platforms: ['android'], version: '', anonymous: false,
     }, user))
     expect(await screen.findByText('Thanks, it is in.')).toBeInTheDocument()
     expect(screen.getAllByText('Waiting for review. Only you can see it until it is checked.')).toHaveLength(1)
@@ -126,6 +126,66 @@ describe('Feedback page', () => {
     expect(m.noindex).toBeFalsy()
     expect(m.title.length).toBeLessThanOrEqual(65)
     expect(m.description.length).toBeLessThanOrEqual(160)
+  })
+})
+
+describe('Anonymous option', () => {
+  it('sends anonymous: true for a comment and a post when ticked', async () => {
+    const { client, call } = fake(true, (b) => (b.op === 'comment'
+      ? { comment: { id: 'c3bbbbbbbbbb', postId: 'iphoneaaaaaa', parentId: null, author: 'Anonymous', body: 'Same', team: false, source: 'board', createdAt: Date.now(), status: 'pending' } }
+      : b.op === 'post' ? { post: post({ id: 'newyyyyyyyyy', status: 'pending', author: 'Anonymous' }) } : {}))
+    renderPage(client)
+    const card = await screen.findByRole('article', { name: 'Blockerflow for iPhone' })
+    fireEvent.click(within(card).getByRole('button', { name: '💬 1 comment' }))
+    fireEvent.click(within(card).getByLabelText('Anonymous'))
+    fireEvent.change(within(card).getByLabelText('Add a comment'), { target: { value: 'Same' } })
+    fireEvent.click(within(card).getByRole('button', { name: 'Post' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'comment', postId: 'iphoneaaaaaa', body: 'Same', parentId: null, anonymous: true }, user))
+    const form = screen.getByRole('form', { name: 'New post' })
+    fireEvent.click(within(form).getByRole('radio', { name: /Idea/ }))
+    fireEvent.change(within(form).getByPlaceholderText(/What would you like/), { target: { value: 'Dark mode for Windows' } })
+    fireEvent.click(within(form).getByLabelText('Anonymous'))
+    fireEvent.click(within(form).getByRole('button', { name: 'Post' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith(expect.objectContaining({ op: 'post', title: 'Dark mode for Windows', anonymous: true }), user))
+  })
+})
+
+describe('Delete', () => {
+  it('shows Delete only on my own post and comment and removes them after confirming', async () => {
+    const { client, call } = fake(true, () => ({ ok: true }))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage(client)
+    const mine = await screen.findByRole('article', { name: 'Accessibility service turns off overnight' })
+    const other = screen.getByRole('article', { name: 'Blockerflow for iPhone' })
+    expect(within(other).queryByRole('button', { name: 'Delete' })).toBeNull()
+    fireEvent.click(within(other).getByRole('button', { name: '💬 1 comment' }))
+    fireEvent.click(within(other).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'delete', type: 'comment', id: 'c1aaaaaaaaaa' }, user))
+    await waitFor(() => expect(screen.queryByText('On the roadmap.')).toBeNull())
+    expect(within(other).getByRole('button', { name: '💬 0 comments' })).toBeInTheDocument()
+    fireEvent.click(within(mine).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith({ op: 'delete', type: 'post', id: 'servicebbbbb' }, user))
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Accessibility service turns off overnight' })).toBeNull())
+  })
+  it('does nothing when the confirm is cancelled', async () => {
+    const { client, call } = fake(true)
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderPage(client)
+    const mine = await screen.findByRole('article', { name: 'Accessibility service turns off overnight' })
+    fireEvent.click(within(mine).getByRole('button', { name: 'Delete' }))
+    expect(call).not.toHaveBeenCalledWith(expect.objectContaining({ op: 'delete' }), expect.anything())
+  })
+})
+
+describe('iPhone chip', () => {
+  it('cannot be picked and links to the iPhone app post instead', async () => {
+    const { client } = fake(true)
+    renderPage(client)
+    await screen.findAllByRole('article')
+    const form = screen.getByRole('form', { name: 'New post' })
+    expect(within(form).queryByRole('button', { name: 'iPhone' })).toBeNull()
+    expect(within(form).getByText('iPhone (soon)')).toHaveAttribute('aria-disabled', 'true')
+    expect(within(form).getByRole('button', { name: /No iPhone app yet. Vote for it/ })).toBeInTheDocument()
   })
 })
 

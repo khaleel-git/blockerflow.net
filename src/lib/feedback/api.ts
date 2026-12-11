@@ -6,7 +6,7 @@
 
 export type Kind = 'bug' | 'idea'
 export type Platform = 'android' | 'mac' | 'windows' | 'iphone'
-export type Status = 'pending' | 'open' | 'planned' | 'building' | 'done' | 'declined' | 'rejected' | 'merged'
+export type Status = 'pending' | 'open' | 'planned' | 'building' | 'done' | 'declined' | 'rejected' | 'merged' | 'deleted'
 
 export interface Post {
   id: string
@@ -40,7 +40,8 @@ export interface Board {
   posts: Post[]
   comments: Comment[]
   stats: { posts: number; done: number; bugs: number; ideas: number }
-  mine?: { posts: Post[]; comments: Comment[]; votes: string[] }
+  /** Signed in only: own waiting items, own votes, and ids of everything the caller wrote (deletable). */
+  mine?: { posts: Post[]; comments: Comment[]; votes: string[]; own: string[] }
 }
 
 export interface BoardUser {
@@ -112,6 +113,7 @@ export function statusLabel(p: Pick<Post, 'kind' | 'status' | 'shippedIn'>): str
     case 'declined': return 'Not planned'
     case 'pending': return 'Waiting for review'
     case 'rejected': return 'Not published'
+    case 'deleted': return 'Deleted'
     default: return 'Open'
   }
 }
