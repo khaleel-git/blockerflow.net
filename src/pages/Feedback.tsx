@@ -55,7 +55,8 @@ function useCountUp(n: number | undefined, ms = 900): number | undefined {
   const [v, setV] = useState<number | undefined>(reducedMotion() ? n : n === undefined ? undefined : 0)
   useEffect(() => {
     if (n === undefined) return
-    if (reducedMotion()) { setV(n); return }
+    // A tab in the background gets no animation frames: show the number at once.
+    if (reducedMotion() || document.visibilityState === 'hidden') { setV(n); return }
     const start = performance.now()
     let raf = 0
     const tick = (t: number) => {
@@ -64,10 +65,37 @@ function useCountUp(n: number | undefined, ms = 900): number | undefined {
       if (k < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    const settle = setTimeout(() => setV(n), ms + 300) // if frames are held back, still end on the right number
+    return () => { cancelAnimationFrame(raf); clearTimeout(settle) }
   }, [n, ms])
   return v
 }
+
+/** 1.0.37 after 1.0.9: compares version numbers part by part. */
+export const cmpVersion = (a: string, b: string) => {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0)
+  return 0
+}
+
+/** The last public board this browser saw, shown at once on the next visit while a fresh copy loads. */
+const CACHE_KEY = 'bf-feedback-board-v1'
+function cachedBoard(): Board | null {
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY)
+    const b = raw ? (JSON.parse(raw) as Board) : null
+    return b && Array.isArray(b.posts) && b.stats ? b : null
+  } catch { return null }
+}
+function saveBoard(b: Board) {
+  try { window.localStorage.setItem(CACHE_KEY, JSON.stringify({ posts: b.posts, comments: b.comments, stats: b.stats })) } catch { /* private mode */ }
+}
+
+/** A grey shape that shimmers while the board loads. */
+const Skel = ({ className = '', w }: { className?: string; w?: number }) =>
+  <span aria-hidden="true" className={cx('skel block', className)} style={w ? { width: `${w}%` } : undefined} />
+
+const CARD = 'rounded-[28px] bg-surface shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_40px_-12px_rgba(15,23,42,.10)]'
 
 /** "Hot": votes, cooled by age, so new posts that people are voting for rise. */
 const heat = (p: Post, now = Date.now()) => (p.votes + 1) / Math.pow(Math.max(0, (now - (p.createdAt ?? now)) / DAY) + 2, 0.8)
@@ -412,10 +440,10 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
  */
 function Pipeline({ posts, stage, onStage, onOpen }: { posts: Post[]; stage: Stage | null; onStage: (s: Stage | null) => void; onOpen: (id: string) => void }) {
   const by = (k: Stage) => posts.filter((p) => p.status === k)
-    .sort((a, b) => (k === 'done' ? (b.createdAt ?? 0) - (a.createdAt ?? 0) : b.votes - a.votes))
+    .sort((a, b) => (k === 'done' ? cmpVersion(b.shippedIn || '0', a.shippedIn || '0') || b.votes - a.votes : b.votes - a.votes))
   const max = Math.max(1, ...posts.map((p) => p.votes))
   return (
-    <section aria-label="Roadmap" className="relative overflow-hidden rounded-[28px] bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_40px_-12px_rgba(15,23,42,.10)] sm:p-7">
+    <section aria-label="Roadmap" className={cx(CARD, 'relative overflow-hidden p-5 sm:p-7')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-xl font-semibold tracking-tight text-ink">From your idea to your phone</h2>
         <p className="text-sm text-ink-muted">Tap a stage to see its posts. Bigger dots have more votes.</p>
@@ -443,29 +471,109 @@ function Pipeline({ posts, stage, onStage, onOpen }: { posts: Post[]; stage: Sta
                 </button>
                 <div className="mt-2 flex min-h-7 flex-wrap justify-center gap-1.5 px-1">
                   {items.slice(0, 18).map((p, j) => {
-                    const size = 8 + Math.round(14 * Math.sqrt(p.votes / max))
+                    const size = 10 + Math.round(12 * Math.sqrt(p.votes / max))
                     return (
                       <button key={p.id} type="button" onClick={() => onOpen(p.id)} aria-label={`Open: ${p.title}, ${p.votes} votes`} title={p.title}
-                        className="rounded-full opacity-80 transition hover:scale-125 hover:opacity-100 focus-visible:scale-125 motion-safe:animate-dot-in"
+                        className="rounded-full opacity-90 ring-2 ring-surface transition hover:scale-125 hover:opacity-100 focus-visible:scale-125 motion-safe:animate-dot-in"
                         style={{ width: size, height: size, background: st.color, animationDelay: `${300 + i * 330 + j * 40}ms` }} />
                     )
                   })}
                 </div>
-                <ul className="mt-2 space-y-0.5">
-                  {items.length === 0 && <li className="text-center text-xs text-ink-muted">Nothing yet</li>}
-                  {items.slice(0, 3).map((p) => (
+                <ul className="mt-3 space-y-1 border-t border-slate-100 pt-2">
+                  {items.length === 0 && <li className="py-1 text-center text-xs text-ink-muted">Nothing yet</li>}
+                  {items.slice(0, 4).map((p) => (
                     <li key={p.id}>
-                      <button type="button" onClick={() => onOpen(p.id)} className="flex w-full justify-between gap-2 rounded-lg px-2 py-1 text-left text-[13px] hover:bg-slate-50 hover:text-primary">
-                        <span className="min-w-0 truncate">{p.title}</span>
-                        <small className="shrink-0 tabular-nums text-ink-muted">{p.status === 'done' ? p.shippedIn || '✓' : p.votes}</small>
+                      <button type="button" onClick={() => onOpen(p.id)} className="flex w-full items-start justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] leading-snug hover:bg-slate-50 hover:text-primary">
+                        <span className="line-clamp-2 min-w-0">{p.title}</span>
+                        {p.status === 'done'
+                          ? <small className="mt-px shrink-0 rounded-full bg-emerald-50 px-1.5 text-[11px] font-semibold tabular-nums text-emerald-700">{p.shippedIn || '✓'}</small>
+                          : <small className="mt-px shrink-0 tabular-nums text-ink-muted" aria-label={`${p.votes} votes`}>▲ {p.votes}</small>}
                       </button>
                     </li>
                   ))}
+                  {items.length > 4 && (
+                    <li><button type="button" onClick={() => onStage(st.key)} className="w-full rounded-lg px-2 py-1 text-left text-xs font-semibold hover:bg-slate-50" style={{ color: st.color }}>
+                      +{items.length - 4} more
+                    </button></li>
+                  )}
                 </ul>
               </li>
             )
           })}
         </ol>
+      </div>
+    </section>
+  )
+}
+
+/** The roadmap's shape while the board loads, so the page does not jump when it arrives. */
+function PipelineSkeleton() {
+  return (
+    <section aria-busy="true" aria-label="Loading the roadmap" className={cx(CARD, 'p-5 sm:p-7')}>
+      <Skel className="h-5 w-56 rounded-full" />
+      <div className="relative mt-7">
+        <Skel className="absolute left-[12.5%] right-[12.5%] top-[18px] hidden h-1 rounded-full sm:block" />
+        <div className="relative grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4">
+          {STAGES.map((st) => (
+            <div key={st.key} className="flex flex-col items-center">
+              <span className="grid h-10 w-10 place-items-center rounded-full opacity-25 ring-4 ring-surface" style={{ background: st.color }} />
+              <span className="mt-2 text-sm font-semibold text-ink/40">{st.name}</span>
+              <div className="mt-4 w-full space-y-2.5 px-2">{[90, 75, 85].map((w, i) => <Skel key={i} className="h-3 rounded-full" w={w} />)}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ListSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading posts" className="space-y-3">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex gap-4 rounded-[22px] bg-surface p-5 ring-1 ring-outline/60">
+          <Skel className="h-14 w-12 shrink-0 rounded-2xl" />
+          <div className="flex-1 space-y-2.5 pt-1"><Skel className="h-4 rounded-full" w={60} /><Skel className="h-3 rounded-full" w={90} /><Skel className="h-3 rounded-full" w={40} /></div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The newest release and what it fixed, so a visitor sees at once that posts here turn into updates. */
+function JustShipped({ posts, onOpen, onAll }: { posts: Post[]; onOpen: (id: string) => void; onAll: () => void }) {
+  const done = posts.filter((p) => p.status === 'done' && /^\d+(\.\d+)+$/.test(p.shippedIn))
+  if (done.length === 0) return null
+  const latest = done.map((p) => p.shippedIn).sort(cmpVersion).at(-1)!
+  const items = done.filter((p) => p.shippedIn === latest).sort((a, b) => b.votes - a.votes)
+  const onAndroid = items.every((p) => p.platforms.includes('android'))
+  return (
+    <section aria-label={`Just shipped in ${latest}`} className={cx(CARD, 'relative overflow-hidden p-5 sm:p-6')}>
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/10 blur-2xl" />
+      <div className="relative grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="flex items-center gap-4 sm:block">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-600 text-xl text-white shadow-[0_8px_20px_-8px_#059669] sm:mb-3" aria-hidden="true">✓</span>
+          <div>
+            <p className="text-sm font-medium text-emerald-700">Just shipped</p>
+            <p className="font-display text-3xl font-bold tabular-nums tracking-tight text-ink">{onAndroid ? 'Android ' : ''}{latest}</p>
+            <p className="text-sm text-ink-muted">{items.length} {items.length === 1 ? 'fix' : 'fixes and features'}{onAndroid ? ', on Google Play now' : ''}</p>
+          </div>
+        </div>
+        <ul className="grid gap-2 sm:grid-cols-2 sm:border-l sm:border-slate-100 sm:pl-6">
+          {items.slice(0, 7).map((p, i) => (
+            <li key={p.id} className="motion-safe:animate-dot-in" style={{ animationDelay: `${120 + i * 50}ms` }}>
+              <button type="button" onClick={() => onOpen(p.id)}
+                className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-emerald-50/70 px-3 py-2 text-left text-[13px] text-emerald-950 ring-1 ring-emerald-100 transition hover:bg-emerald-100">
+                <span aria-hidden="true" className="text-emerald-600">✓</span><span className="truncate">{p.title}</span>
+              </button>
+            </li>
+          ))}
+          {items.length > 7 && (
+            <li><button type="button" onClick={onAll} className="w-full rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
+              See all {items.length} in {latest}
+            </button></li>
+          )}
+        </ul>
       </div>
     </section>
   )
@@ -480,8 +588,14 @@ function Pulse({ posts, stats }: { posts: Post[]; stats?: Board['stats'] }) {
   const r = 34, c = 2 * Math.PI * r
   const perPlatform = (['android', 'mac', 'windows'] as Platform[]).map((pl) => [pl, posts.filter((p) => p.platforms.includes(pl)).length] as const)
   const most = Math.max(1, ...perPlatform.map(([, n]) => n))
+  if (!stats) return (
+    <div aria-busy="true" aria-label="Loading the numbers" className={cx(CARD, 'grid grid-cols-[auto_1fr] items-center gap-5 p-5')}>
+      <Skel className="h-[88px] w-[88px] rounded-full" />
+      <div className="space-y-3">{[70, 55, 90, 40, 50].map((w, i) => <Skel key={i} className="h-3 rounded-full" w={w} />)}</div>
+    </div>
+  )
   return (
-    <div className="grid grid-cols-[auto_1fr] items-center gap-5 rounded-[28px] bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_40px_-12px_rgba(15,23,42,.10)]">
+    <div className={cx(CARD, 'grid grid-cols-[auto_1fr] items-center gap-5 p-5')}>
       <div className="relative h-[88px] w-[88px]">
         <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="44" cy="44" r={r} fill="none" stroke="#E2E8F0" strokeWidth="9" />
@@ -509,7 +623,8 @@ function Pulse({ posts, stats }: { posts: Post[]; stats?: Board['stats'] }) {
 
 export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
   usePageMeta('/feedback')
-  const [board, setBoard] = useState<Board | null>(null)
+  // The last copy this browser saw paints at once; the live one replaces it a moment later.
+  const [board, setBoard] = useState<Board | null>(() => (client === liveClient ? cachedBoard() : null))
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [user, setUser] = useState<BoardUser | null | undefined>(undefined)
   const [filter, setFilter] = useState<Filter>('all')
@@ -521,14 +636,31 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
   const [voted, setVoted] = useState<Set<string>>(new Set())
 
   useEffect(() => client.watchUser(setUser), [client])
+  // The public board is asked for at once, without waiting for Google sign in to load.
   useEffect(() => {
-    if (user === undefined) return
+    let off = false
+    client.call<Board>({ op: 'board' }, null)
+      .then((b) => {
+        if (off) return
+        if (client === liveClient) saveBoard(b)
+        setBoard((prev) => (prev?.mine ? { ...b, mine: prev.mine } : b))
+        setLoadErr(null)
+      })
+      .catch((e) => { if (!off) setLoadErr(String((e as Error).message)) })
+    return () => { off = true }
+  }, [client])
+  // Signed in: the same board plus own waiting posts and votes.
+  useEffect(() => {
+    if (!user) return
+    let off = false
     client.call<Board>({ op: 'board' }, user)
       .then((b) => {
+        if (off) return
         setBoard(b)
         setVoted(new Set(b.mine?.votes ?? []))
       })
-      .catch((e) => setLoadErr(String((e as Error).message)))
+      .catch(() => undefined)
+    return () => { off = true }
   }, [client, user])
 
   // A shared link (#post-<id>) opens that post once the board has loaded.
@@ -656,7 +788,8 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
         <Pulse posts={board?.posts ?? []} stats={stats} />
       </section>
 
-      {board && <div className="mt-8"><Pipeline posts={board.posts} stage={stage} onStage={pickStage} onOpen={open} /></div>}
+      {board && <div className="mt-8"><JustShipped posts={board.posts} onOpen={open} onAll={() => pickStage('done')} /></div>}
+      <div className="mt-6">{board ? <Pipeline posts={board.posts} stage={stage} onStage={pickStage} onOpen={open} /> : !loadErr && <PipelineSkeleton />}</div>
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_330px]">
         <div id="board-list" className="min-w-0 scroll-mt-24">
@@ -685,8 +818,8 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
               <button type="button" onClick={() => setStage(null)} className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-semibold text-ink hover:bg-slate-300/70">Show all</button>
             </p>
           )}
-          {loadErr && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not load the board: {loadErr}</p>}
-          {!board && !loadErr && <p className="text-ink-muted">Loading the board…</p>}
+          {loadErr && !board && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not load the board: {loadErr}</p>}
+          {!board && !loadErr && <><span className="sr-only">Loading the board…</span><ListSkeleton /></>}
           {board && shown.length === 0 && (
             <p className="rounded-[22px] bg-surface p-8 text-center text-ink-muted">
               {query || filter !== 'all' ? 'Nothing matches.' : 'No posts yet. Be the first.'}

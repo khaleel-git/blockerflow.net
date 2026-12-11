@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { Feedback, ago } from './Feedback'
+import { Feedback, ago, cmpVersion } from './Feedback'
 import { BoardTab, type Queue } from './AdminBoard'
 import { similarPosts, statusLabel, type Board, type BoardUser, type FeedbackClient, type Post } from '../lib/feedback/api'
 import { getRouteMeta } from '../seo/routes'
@@ -253,5 +253,25 @@ describe('Admin board tab', () => {
     await waitFor(() => expect(save).toBeEnabled())
     fireEvent.click(save)
     await waitFor(() => expect(call).toHaveBeenCalledWith(owner, { op: 'status', id: 'iphoneaaaaaa', status: 'done', shippedIn: '1.0.37' }))
+  })
+
+  it('shows loading shapes until the board arrives, then the newest release', async () => {
+    let release!: (b: Board) => void
+    const call = vi.fn((b: Record<string, unknown>) => (b.op === 'board' ? new Promise<Board>((r) => { release = r }) : Promise.resolve({})))
+    const client: FeedbackClient = { call: call as unknown as FeedbackClient['call'], watchUser: (cb) => { cb(null); return () => {} }, signIn: vi.fn(async () => {}) }
+    renderPage(client)
+    expect(screen.getByLabelText('Loading the roadmap')).toBeInTheDocument()
+    expect(screen.getByLabelText('Loading posts')).toBeInTheDocument()
+    expect(screen.getByLabelText('Loading the numbers')).toBeInTheDocument()
+    release(structuredClone({ ...board, posts: [...board.posts, post({ id: 'olderdddddd', title: 'Older fix', status: 'done', shippedIn: '1.0.9' })] }))
+    const shipped = await screen.findByRole('region', { name: 'Just shipped in 1.0.36' })
+    expect(within(shipped).getByRole('button', { name: /Pause for a UPI payment/ })).toBeInTheDocument()
+    expect(within(shipped).queryByText('Older fix')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Loading posts')).not.toBeInTheDocument()
+  })
+
+  it('compares versions part by part', () => {
+    expect(cmpVersion('1.0.37', '1.0.9')).toBeGreaterThan(0)
+    expect(['1.0.9', '1.0.37', '1.0.34'].sort(cmpVersion)).toEqual(['1.0.9', '1.0.34', '1.0.37'])
   })
 })

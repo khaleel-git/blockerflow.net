@@ -65,3 +65,17 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Loading shapes on the feedback board: a soft light sweep, still when motion is reduced. */
+.skel {
+  background: linear-gradient(90deg, #edf1f7 25%, #f7f9fc 50%, #edf1f7 75%);
+  background-size: 200% 100%;
+  animation: skel-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skel-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; }
+}
