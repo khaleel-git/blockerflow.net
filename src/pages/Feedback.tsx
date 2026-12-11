@@ -44,7 +44,57 @@ const STATUS_CHIP: Record<string, string> = {
 }
 
 type Filter = 'all' | 'bug' | 'idea' | 'done'
-type Sort = 'top' | 'new'
+type Sort = 'top' | 'hot' | 'new'
+type Stage = 'open' | 'planned' | 'building' | 'done'
+
+const reducedMotion = () => typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+  || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Counts up to n once, on first show. Shows n at once when motion is reduced (and in tests). */
+function useCountUp(n: number | undefined, ms = 900): number | undefined {
+  const [v, setV] = useState<number | undefined>(reducedMotion() ? n : n === undefined ? undefined : 0)
+  useEffect(() => {
+    if (n === undefined) return
+    if (reducedMotion()) { setV(n); return }
+    const start = performance.now()
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms)
+      setV(Math.round(n * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [n, ms])
+  return v
+}
+
+/** "Hot": votes, cooled by age, so new posts that people are voting for rise. */
+const heat = (p: Post, now = Date.now()) => (p.votes + 1) / Math.pow(Math.max(0, (now - (p.createdAt ?? now)) / DAY) + 2, 0.8)
+
+const STAGES: { key: Stage; name: string; hint: string; color: string }[] = [
+  { key: 'open', name: 'Asked', hint: 'Waiting for votes', color: '#94A3B8' },
+  { key: 'planned', name: 'Planned', hint: 'On the list', color: '#0EA5E9' },
+  { key: 'building', name: 'Building', hint: 'Being made now', color: 'var(--color-primary)' },
+  { key: 'done', name: 'Shipped', hint: 'In your app', color: '#059669' },
+]
+
+/** Where a post is on its way from asked to shipped. */
+function StatusTrack({ post }: { post: Post }) {
+  const at = STAGES.findIndex((x) => x.key === post.status)
+  if (at < 0) return null
+  return (
+    <ol aria-label={`Progress: ${statusLabel(post)}`} className="mt-2.5 flex items-center gap-1">
+      {STAGES.map((st, i) => (
+        <li key={st.key} className="flex items-center gap-1" aria-current={i === at ? 'step' : undefined}>
+          <span className={cx('h-1.5 rounded-full transition-all duration-500', i === at ? 'w-6' : 'w-3')}
+            style={{ background: i <= at ? STAGES[at].color : '#E2E8F0' }} />
+          {i === at && <span className="text-[11px] font-medium" style={{ color: st.color }}>{st.name}</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
@@ -143,7 +193,7 @@ function Thread({ post, comments, user, onSignIn, onComment, own, onRemove }: {
     }
   }
   return (
-    <div className="mt-4 border-t border-outline pt-3">
+    <div className="mt-4 border-t border-outline pt-3 motion-safe:animate-unfold">
       {top.length === 0 && <p className="text-sm text-ink-muted">No comments yet. Add the first one.</p>}
       <ul className="space-y-3">
         {top.map((c) => (
@@ -190,11 +240,14 @@ function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignI
       className={cx('grid scroll-mt-24 grid-cols-[56px_1fr] gap-4 rounded-[22px] bg-surface p-4 shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_rgba(15,23,42,.04)] sm:p-5', hidden && 'ring-1 ring-amber-200')}>
       <button type="button" onClick={onVote} disabled={hidden} aria-pressed={voted}
         aria-label={`${post.kind === 'bug' ? 'Me too' : 'I want this'}, ${post.votes} votes`}
-        className={cx('flex h-16 flex-col items-center justify-center rounded-2xl text-lg font-bold transition motion-safe:active:scale-95 disabled:opacity-40',
-          voted ? 'bg-primary-bg text-primary' : 'bg-slate-100 text-ink hover:bg-slate-200')}>
-        <span aria-hidden="true" className="text-xs">▲</span>
-        {post.votes}
-        <small className="text-[9.5px] font-medium uppercase tracking-wider text-ink-muted">{post.kind === 'bug' ? 'me too' : 'want'}</small>
+        className={cx('relative flex h-[68px] flex-col items-center justify-center rounded-2xl text-lg font-bold transition duration-200 motion-safe:active:scale-90 disabled:opacity-40',
+          voted ? 'bg-primary text-white shadow-[0_6px_16px_-6px_var(--color-primary)]' : 'bg-slate-100 text-ink hover:bg-primary-bg hover:text-primary')}>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className={cx('transition-transform duration-300', voted && '-translate-y-0.5')}>
+          <path d="M12 4 3 15h6v5h6v-5h6z" fill="currentColor" />
+        </svg>
+        <span key={post.votes} className="tabular-nums motion-safe:animate-vote-pop">{post.votes}</span>
+        <small className={cx('text-[10px] font-medium', voted ? 'text-white/80' : 'text-ink-muted')}>{post.kind === 'bug' ? 'me too' : 'want'}</small>
+        {voted && <span key={`p${post.votes}`} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 hidden text-xs font-bold text-primary motion-safe:block motion-safe:animate-plus-up">+1</span>}
       </button>
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
@@ -210,6 +263,7 @@ function PostCard({ post, comments, voted, open, user, onToggle, onVote, onSignI
           <span>{post.author} · {ago(post.createdAt)}</span>
         </p>
         <h3 className="mt-1.5 break-words text-lg font-semibold tracking-tight text-ink">{post.title}</h3>
+        <StatusTrack post={post} />
         {post.body && <p className={cx('mt-1 whitespace-pre-line break-words text-[14.5px] leading-relaxed text-slate-700', !open && 'line-clamp-3')}>{post.body}</p>}
         {hidden && <p className="mt-2 text-xs font-semibold text-amber-700">{post.status === 'pending' ? 'Waiting for review. Only you can see it until it is checked.' : 'This post was not published.'}</p>}
         <div className="mt-2.5 flex gap-4 text-[13px] text-ink-muted">
@@ -352,34 +406,104 @@ function Composer({ posts, user, onSignIn, onPost, onOpen }: {
   )
 }
 
-function Roadmap({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) => void }) {
-  const lanes: [string, string, Post[]][] = [
-    ['Planned', '#94A3B8', posts.filter((p) => p.status === 'planned').sort((a, b) => b.votes - a.votes)],
-    ['Building now', 'var(--color-primary)', posts.filter((p) => p.status === 'building').sort((a, b) => b.votes - a.votes)],
-    ['Shipped', '#059669', posts.filter((p) => p.status === 'done').sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))],
-  ]
+/**
+ * The roadmap as one track: every post is a dot sitting at its stage, bigger with more votes.
+ * On load the track fills from Asked to Shipped and each stage's dots pop in as it is reached.
+ */
+function Pipeline({ posts, stage, onStage, onOpen }: { posts: Post[]; stage: Stage | null; onStage: (s: Stage | null) => void; onOpen: (id: string) => void }) {
+  const by = (k: Stage) => posts.filter((p) => p.status === k)
+    .sort((a, b) => (k === 'done' ? (b.createdAt ?? 0) - (a.createdAt ?? 0) : b.votes - a.votes))
+  const max = Math.max(1, ...posts.map((p) => p.votes))
   return (
-    <section aria-label="Roadmap" className="grid gap-3 sm:grid-cols-3">
-      {lanes.map(([name, color, items]) => (
-        <div key={name} className="rounded-[20px] bg-surface px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
-          <h2 className="flex items-center gap-2 text-[13px] font-semibold text-ink-muted">
-            <i className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />{name}
-            <span className="ml-auto font-normal">{items.length}</span>
-          </h2>
-          <ul className="mt-1.5">
-            {items.length === 0 && <li className="py-1.5 text-sm text-ink-muted">Nothing yet</li>}
-            {items.slice(0, 3).map((p) => (
-              <li key={p.id} className="border-t border-outline first:border-t-0">
-                <button type="button" onClick={() => onOpen(p.id)} className="flex w-full justify-between gap-2 py-1.5 text-left text-sm hover:text-primary">
-                  <span className="min-w-0 truncate">{p.title}</span>
-                  <small className="shrink-0 text-ink-muted">{p.status === 'done' ? p.shippedIn || '✓' : `▲ ${p.votes}`}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
+    <section aria-label="Roadmap" className="relative overflow-hidden rounded-[28px] bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_40px_-12px_rgba(15,23,42,.10)] sm:p-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-xl font-semibold tracking-tight text-ink">From your idea to your phone</h2>
+        <p className="text-sm text-ink-muted">Tap a stage to see its posts. Bigger dots have more votes.</p>
+      </div>
+      <div className="relative mt-6">
+        {/* the track, behind the four stage nodes */}
+        <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[19px] hidden h-1 rounded-full bg-slate-100 sm:block">
+          <div className="h-full origin-left rounded-full motion-safe:animate-track-fill"
+            style={{ background: 'linear-gradient(90deg,#94A3B8,#0EA5E9 33%,var(--color-primary) 66%,#059669)' }} />
         </div>
-      ))}
+        <ol className="relative grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4">
+          {STAGES.map((st, i) => {
+            const items = by(st.key)
+            const active = stage === st.key
+            return (
+              <li key={st.key} className="min-w-0">
+                <button type="button" aria-pressed={active} onClick={() => onStage(active ? null : st.key)}
+                  className={cx('group flex w-full flex-col items-center rounded-2xl pb-2 text-center transition', active ? 'bg-slate-50' : 'hover:bg-slate-50')}>
+                  <span className={cx('grid h-10 min-w-10 place-items-center rounded-full px-2.5 text-base font-bold text-white ring-4 ring-surface transition-transform duration-300 group-hover:scale-110', active && 'scale-110')}
+                    style={{ background: st.color }}>
+                    {items.length}
+                  </span>
+                  <span className="mt-2 text-sm font-semibold text-ink">{st.name}</span>
+                  <span className="text-xs text-ink-muted">{st.hint}</span>
+                </button>
+                <div className="mt-2 flex min-h-7 flex-wrap justify-center gap-1.5 px-1">
+                  {items.slice(0, 18).map((p, j) => {
+                    const size = 8 + Math.round(14 * Math.sqrt(p.votes / max))
+                    return (
+                      <button key={p.id} type="button" onClick={() => onOpen(p.id)} aria-label={`Open: ${p.title}, ${p.votes} votes`} title={p.title}
+                        className="rounded-full opacity-80 transition hover:scale-125 hover:opacity-100 focus-visible:scale-125 motion-safe:animate-dot-in"
+                        style={{ width: size, height: size, background: st.color, animationDelay: `${300 + i * 330 + j * 40}ms` }} />
+                    )
+                  })}
+                </div>
+                <ul className="mt-2 space-y-0.5">
+                  {items.length === 0 && <li className="text-center text-xs text-ink-muted">Nothing yet</li>}
+                  {items.slice(0, 3).map((p) => (
+                    <li key={p.id}>
+                      <button type="button" onClick={() => onOpen(p.id)} className="flex w-full justify-between gap-2 rounded-lg px-2 py-1 text-left text-[13px] hover:bg-slate-50 hover:text-primary">
+                        <span className="min-w-0 truncate">{p.title}</span>
+                        <small className="shrink-0 tabular-nums text-ink-muted">{p.status === 'done' ? p.shippedIn || '✓' : p.votes}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
     </section>
+  )
+}
+
+/** Shipped share as a ring, plus where people ask from. */
+function Pulse({ posts, stats }: { posts: Post[]; stats?: Board['stats'] }) {
+  const done = useCountUp(stats?.done)
+  const total = useCountUp(stats?.posts)
+  const votes = useCountUp(stats ? posts.reduce((a, p) => a + p.votes, 0) : undefined)
+  const share = stats && stats.posts ? stats.done / stats.posts : 0
+  const r = 34, c = 2 * Math.PI * r
+  const perPlatform = (['android', 'mac', 'windows'] as Platform[]).map((pl) => [pl, posts.filter((p) => p.platforms.includes(pl)).length] as const)
+  const most = Math.max(1, ...perPlatform.map(([, n]) => n))
+  return (
+    <div className="grid grid-cols-[auto_1fr] items-center gap-5 rounded-[28px] bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_40px_-12px_rgba(15,23,42,.10)]">
+      <div className="relative h-[88px] w-[88px]">
+        <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="44" cy="44" r={r} fill="none" stroke="#E2E8F0" strokeWidth="9" />
+          <circle cx="44" cy="44" r={r} fill="none" stroke="#059669" strokeWidth="9" strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={c * (1 - share)} className="transition-[stroke-dashoffset] duration-[1400ms] ease-out" />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center text-center leading-none">
+          <span><b className="block text-2xl tabular-nums">{done ?? '·'}</b><small className="text-[10px] text-ink-muted">of {total ?? '·'}</small></span>
+        </span>
+      </div>
+      <dl className="min-w-0 space-y-1.5 text-[13px]">
+        <div className="flex justify-between gap-2"><dt className="text-ink-muted">Fixed or shipped</dt><dd className="font-semibold tabular-nums">{done ?? '·'}</dd></div>
+        <div className="flex justify-between gap-2"><dt className="text-ink-muted">Votes cast</dt><dd className="font-semibold tabular-nums">{votes ?? '·'}</dd></div>
+        {perPlatform.map(([pl, n]) => (
+          <div key={pl} className="grid grid-cols-[64px_1fr_auto] items-center gap-2">
+            <dt className="text-ink-muted">{PLATFORM_NAMES[pl]}</dt>
+            <dd className="h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-primary/70 transition-[width] duration-1000" style={{ width: `${(n / most) * 100}%` }} /></dd>
+            <dd className="text-xs tabular-nums text-ink-muted">{n}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 
@@ -390,6 +514,8 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
   const [user, setUser] = useState<BoardUser | null | undefined>(undefined)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('top')
+  const [stage, setStage] = useState<Stage | null>(null)
+  const [device, setDevice] = useState<Platform | 'all'>('all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [voted, setVoted] = useState<Set<string>>(new Set())
@@ -416,6 +542,8 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
   const open = (id: string) => {
     setOpenId(id)
     setFilter('all')
+    setStage(null)
+    setDevice('all')
     setQuery('')
     setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
@@ -431,13 +559,22 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
     const q = query.trim().toLowerCase()
     return allPosts
       .filter((p) => (filter === 'all' ? true : filter === 'done' ? p.status === 'done' : p.kind === filter))
+      .filter((p) => !stage || p.status === stage)
+      .filter((p) => device === 'all' || p.platforms.includes(device))
       .filter((p) => !q || `${p.title} ${p.body}`.toLowerCase().includes(q))
       .sort((a, b) => {
         const mineFirst = Number(b.status === 'pending') - Number(a.status === 'pending')
         if (mineFirst) return mineFirst
+        if (sort === 'hot') return heat(b) - heat(a)
         return sort === 'top' ? b.votes - a.votes || (b.createdAt ?? 0) - (a.createdAt ?? 0) : (b.createdAt ?? 0) - (a.createdAt ?? 0)
       })
-  }, [allPosts, filter, query, sort])
+  }, [allPosts, filter, query, sort, stage, device])
+
+  const pickStage = (st: Stage | null) => {
+    setStage(st)
+    if (st) setFilter('all')
+    if (st) setTimeout(() => document.getElementById('board-list')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0)
+  }
 
   const own = useMemo(() => new Set(board?.mine?.own ?? []), [board])
 
@@ -502,30 +639,27 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
-      <section className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-end">
+      <section className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:items-end">
         <div>
           <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-tight text-ink sm:text-5xl">
-            Found a gap? <span className="text-primary">Tell us.</span><br />We fix it in the open.
+            Found a gap? Tell us.<br />We fix it in the open.
           </h1>
           <p className="mt-4 max-w-md text-lg text-ink-muted">
             Report a bug, ask for a feature, or vote for what others already said. Every approved post becomes a public GitHub
             issue, and you see here when it ships.
           </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <a href="#new-post" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_var(--color-primary)] transition hover:-translate-y-0.5">Write a post</a>
+            <a href="#board-list" className="rounded-full bg-surface px-5 py-2.5 text-sm font-semibold text-ink ring-1 ring-outline transition hover:bg-slate-50">Vote on posts</a>
+          </div>
         </div>
-        <dl className="grid grid-cols-3 gap-3">
-          {([['posts', stats?.posts], ['fixed or shipped', stats?.done], ['ideas', stats?.ideas]] as const).map(([label, n]) => (
-            <div key={label} className="rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_rgba(15,23,42,.05)]">
-              <dd className="text-3xl font-bold tracking-tight">{n ?? '·'}</dd>
-              <dt className="text-[13px] text-ink-muted">{label}</dt>
-            </div>
-          ))}
-        </dl>
+        <Pulse posts={board?.posts ?? []} stats={stats} />
       </section>
 
-      {board && <div className="mt-8"><Roadmap posts={board.posts} onOpen={open} /></div>}
+      {board && <div className="mt-8"><Pipeline posts={board.posts} stage={stage} onStage={pickStage} onOpen={open} /></div>}
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_330px]">
-        <div className="min-w-0">
+        <div id="board-list" className="min-w-0 scroll-mt-24">
           <div className="mb-3.5 flex flex-wrap items-center gap-2">
             <Segmented label="Show" value={filter} onChange={setFilter} options={[['all', 'All'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['done', 'Shipped']]} />
             <label className="min-w-[140px] flex-1">
@@ -533,8 +667,24 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts"
                 className="w-full rounded-xl bg-surface px-3.5 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40" />
             </label>
-            <Segmented label="Sort" value={sort} onChange={setSort} options={[['top', 'Top'], ['new', 'New']]} />
+            <label>
+              <span className="sr-only">Device</span>
+              <select value={device} onChange={(e) => setDevice(e.target.value as Platform | 'all')}
+                className="rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40">
+                <option value="all">All devices</option>
+                <option value="android">Android</option>
+                <option value="mac">Mac</option>
+                <option value="windows">Windows</option>
+              </select>
+            </label>
+            <Segmented label="Sort" value={sort} onChange={setSort} options={[['top', 'Top'], ['hot', 'Hot'], ['new', 'New']]} />
           </div>
+          {stage && (
+            <p className="mb-3 flex items-center gap-2 text-sm text-ink-muted">
+              Showing {STAGES.find((x) => x.key === stage)!.name.toLowerCase()} posts
+              <button type="button" onClick={() => setStage(null)} className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-semibold text-ink hover:bg-slate-300/70">Show all</button>
+            </p>
+          )}
           {loadErr && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not load the board: {loadErr}</p>}
           {!board && !loadErr && <p className="text-ink-muted">Loading the board…</p>}
           {board && shown.length === 0 && (
@@ -554,7 +704,7 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
             ))}
           </div>
         </div>
-        <aside className="lg:sticky lg:top-24">
+        <aside id="new-post" className="scroll-mt-24 lg:sticky lg:top-24">
           <Composer posts={board?.posts ?? []} user={user} onSignIn={signIn} onPost={post} onOpen={open} />
           <p className="mt-3 px-2 text-xs text-ink-muted">
             Prefer GitHub? Browse the{' '}
@@ -563,6 +713,9 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
           </p>
         </aside>
       </div>
+      <a href="#new-post" className="fixed bottom-5 right-5 z-30 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_-8px_var(--color-primary)] lg:hidden">
+        + New post
+      </a>
     </div>
   )
 }
