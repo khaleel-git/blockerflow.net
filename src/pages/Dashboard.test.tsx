@@ -10,7 +10,7 @@ import { getRouteMeta } from '../seo/routes'
 const NOW = new Date(2026, 10, 2, 12, 0, 0) // 2 Nov 2026
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000)
 
-const user: DashboardUser = { uid: 'u1', email: 'khaleel.eu@gmail.com', displayName: 'K', getIdToken: async () => 'tok' }
+const user: DashboardUser = { uid: 'u1', email: 'owner@example.com', displayName: 'K', getIdToken: async () => 'tok' }
 
 function device(p: Partial<Device>): Device {
   return {
@@ -57,7 +57,7 @@ const renderPage = (api: DashboardApi) =>
 
 describe('dashboard model', () => {
   it('masks the email', () => {
-    expect(maskEmail('khaleel.eu@gmail.com')).toBe('k•••@gmail.com')
+    expect(maskEmail('owner@example.com')).toBe('o•••@example.com')
     expect(maskEmail('')).toBe('')
   })
 
@@ -137,7 +137,7 @@ describe('Dashboard', () => {
     expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual(['Android: Xiaomi 23117RA68G', 'Mac: MacBook Air'])
     expect(within(cards[1]).getByText('Inactive')).toBeInTheDocument()
     expect(within(cards[0]).queryByText('Inactive')).toBeNull()
-    expect(screen.getByText('Signed in as k•••@gmail.com')).toBeInTheDocument()
+    expect(screen.getByText('Signed in as o•••@example.com')).toBeInTheDocument()
   })
 
   it('shows the settings read only: no inputs or switches inside a device', async () => {

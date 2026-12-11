@@ -4,9 +4,24 @@
  * googleWorkspace.ts.
  */
 
-/** The Blockerflow Chrome is signed in as blockerflow@gmail.com (an editor of the Drive folder); khaleel.eu owns it. */
-export const OWNER_EMAILS = ["blockerflow@gmail.com", "khaleel.eu@gmail.com"];
-export const OWNER_EMAIL = OWNER_EMAILS[0];
+/** The Blockerflow Chrome is signed in as blockerflow@gmail.com (an editor of the Drive folder). */
+export const OWNER_EMAIL = "blockerflow@gmail.com";
+/**
+ * SHA-256 of the owner's personal Google account, which owns the Drive folder. Only the fingerprint is in this
+ * public code, so the address itself is not published. Drive's own sharing is what really guards the files.
+ */
+const OWNER_HASHES = ["bf797b599fd9627e9b0695d1ce0d955c4bc5468c3f2d207aedab528501a5e0ae"];
+
+async function sha256(text: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Whether [email] may use the /marketing page. */
+export async function isOwnerEmail(email: string): Promise<boolean> {
+  const e = email.trim().toLowerCase();
+  return e === OWNER_EMAIL || OWNER_HASHES.includes(await sha256(e));
+}
 export const SHEET_ID = "1eAuMNVBtdBbY34ywm4j-JxoHepMqiLu68uKrH90QVMk";
 export const SHEET_TAB = "Shorts";
 /** blockerflow_videos/Shorts in Drive: one folder per theme, one folder per short inside it. */

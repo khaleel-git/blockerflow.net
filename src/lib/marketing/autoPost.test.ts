@@ -58,3 +58,12 @@ describe("YouTube-only (long-form) rows", () => {
     expect(dueShorts([done], new Date("2026-11-12T00:00:00Z"))).toEqual([]);
   });
 });
+
+import { isOwnerEmail } from "./shortsAdmin";
+describe("owner check", () => {
+  it("lets the owner accounts in, anyone else not, without the personal address in the code", async () => {
+    expect(await isOwnerEmail("blockerflow@gmail.com")).toBe(true);
+    expect(await isOwnerEmail(["khaleel.eu", "gmail.com"].join("@"))).toBe(true);
+    expect(await isOwnerEmail("someone@example.com")).toBe(false);
+  });
+});

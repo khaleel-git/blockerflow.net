@@ -60,8 +60,8 @@ export function Terms() {
       <h2 className="mt-10 font-display text-xl font-semibold text-ink">Contact</h2>
       <p className="mt-3 text-ink-muted">
         Questions about these terms can be sent to{' '}
-        <a href="mailto:khaleel.eu@gmail.com" className="text-primary hover:underline">
-          khaleel.eu@gmail.com
+        <a href="mailto:support@blockerflow.net" className="text-primary hover:underline">
+          support@blockerflow.net
         </a>
         .
       </p>

@@ -71,10 +71,12 @@ describe('Support page', () => {
       'href',
       'https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow',
     )
-    expect(within(help).getByRole('link', { name: /hello@khaleel.eu/ })).toHaveAttribute(
+    expect(within(help).getByRole('link', { name: /support@blockerflow.net/ })).toHaveAttribute(
       'href',
-      'mailto:hello@khaleel.eu',
+      'mailto:support@blockerflow.net',
     )
+    expect(within(help).getByRole('link', { name: 'feedback board' })).toHaveAttribute('href', '/feedback')
+    expect(help.innerHTML).not.toContain('khaleel.eu')
   })
 
   it('does not use dash punctuation in its copy', () => {

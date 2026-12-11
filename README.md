@@ -41,7 +41,7 @@ Orion and Yandex. Tor Browser, Maxthon and Arc are not supported.
 **Uninstall:** turn off Uninstall Protection in Settings, then use **Uninstall App**.
 
 The release page also lists "Source code" files. Those are this website, not the Mac app. The Mac app source
-is not published: request it at [hello@khaleel.eu](mailto:hello@khaleel.eu).
+is not published: request it at [support@blockerflow.net](mailto:support@blockerflow.net).
 
 ## What it blocks
 
@@ -58,4 +58,4 @@ and the home of the Mac app releases. Pages: [setup guide](https://blockerflow.n
 [guides](https://blockerflow.net/guides/), [privacy](https://blockerflow.net/privacy/),
 [terms](https://blockerflow.net/terms/).
 
-Contact: [hello@khaleel.eu](mailto:hello@khaleel.eu)
+Contact: [support@blockerflow.net](mailto:support@blockerflow.net), or the [feedback board](https://blockerflow.net/feedback) for bugs and ideas.

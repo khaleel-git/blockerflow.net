@@ -6,7 +6,7 @@ import {
 import { cancelPostJob, detectPoster, onPostStatus, sendPostJob, type PostStatus } from '../lib/marketing/posterBridge'
 import { dueShorts, postShort } from '../lib/marketing/autoPost'
 import {
-  LONGFORM_FOLDER_ID, NOT_FOR_PLATFORM, OWNER_EMAILS, PLATFORMS, PLATFORM_NAMES, SHEET_ID, SHORTS_FOLDER_ID, STATUS, UPLOAD_URLS,
+  LONGFORM_FOLDER_ID, NOT_FOR_PLATFORM, OWNER_EMAIL, PLATFORMS, PLATFORM_NAMES, SHEET_ID, SHORTS_FOLDER_ID, STATUS, UPLOAD_URLS,
   cell, copyFields, isFullyPosted, isInDrive, newRow, parseMeta, parseRows, today, videoFileName,
   type Platform, type Review, type ShortMeta, type ShortRow,
 } from '../lib/marketing/shortsAdmin'
@@ -251,7 +251,7 @@ export function Marketing() {
         <Card className="mt-8 max-w-xl p-8">
           <h2 className="text-2xl font-bold">Connect Google Drive</h2>
           <p className="mt-2 text-ink-muted">
-            Sign in as {OWNER_EMAILS.join(' or ')} and allow Drive and Sheets. The page reads the shorts database and the videos with your own Google
+            Sign in as {OWNER_EMAIL} (or the owner account) and allow Drive and Sheets. The page reads the shorts database and the videos with your own Google
             account. Nothing is stored on a server, and access ends when you close this tab.
           </p>
           <Btn className="mt-5" onClick={connect}>Connect Google Drive</Btn>

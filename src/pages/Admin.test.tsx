@@ -5,7 +5,7 @@ import { Admin, changedSettings, type AdminApi } from './Admin'
 import type { DashboardUser } from '../lib/dashboard/firebase'
 import { getRouteMeta } from '../seo/routes'
 
-const owner: DashboardUser = { uid: 'o', email: 'khaleel.eu@gmail.com', displayName: 'K', getIdToken: async () => 't' }
+const owner: DashboardUser = { uid: 'o', email: 'owner@example.com', displayName: 'K', getIdToken: async () => 't' }
 const overview = {
   accounts: 3, blocked: 1, accountsByPlatform: { android: 2, mac: 1, windows: 0, none: 0 }, devicesByPlatform: { android: 2, mac: 1, windows: 0 },
   activeDevices: { day: 2, week: 3, month: 3 }, versions: { android: { '1.0.27': 2 }, mac: { '1.2.3': 1 }, windows: {} },

@@ -201,9 +201,13 @@ export function Support() {
             . A rating helps other people find it.
           </li>
           <li>
-            Tell me what is broken or missing:{' '}
-            <a href="mailto:hello@khaleel.eu" className="font-medium text-primary hover:underline">
-              hello@khaleel.eu
+            Tell us what is broken or missing on the{' '}
+            <Link to="/feedback" className="font-medium text-primary hover:underline">
+              feedback board
+            </Link>
+            , or write to{' '}
+            <a href="mailto:support@blockerflow.net" className="font-medium text-primary hover:underline">
+              support@blockerflow.net
             </a>
             .
           </li>

@@ -3,7 +3,7 @@
  * browser with the owner's own Google token (Google Identity Services, no server).
  * The token lives in this module's memory only and is gone when the tab closes.
  */
-import { OWNER_EMAIL, OWNER_EMAILS, SHEET_ID, SHEET_TAB } from "./shortsAdmin";
+import { OWNER_EMAIL, SHEET_ID, SHEET_TAB, isOwnerEmail } from "./shortsAdmin";
 
 /** OAuth web client whose allowed origins include https://blockerflow.net (Google Cloud console). */
 // Project blockerflow-34d42, client "Blockerflow marketing page". Client IDs are public by design.
@@ -82,9 +82,9 @@ export async function connectGoogle(): Promise<string> {
   const seconds = Math.min(res.expires_in ?? 3600, 3600) - 300;
   token = { value: res.access_token, expires: Date.now() + seconds * 1000 };
   const me = await (await call("https://www.googleapis.com/oauth2/v3/userinfo")).json();
-  if (!OWNER_EMAILS.includes(me.email)) {
+  if (!(await isOwnerEmail(String(me.email ?? "")))) {
     token = null;
-    throw new Error(`This page is only for ${OWNER_EMAILS.join(" or ")}.`);
+    throw new Error("This page is only for the Blockerflow owner accounts.");
   }
   return me.email as string;
 }

@@ -67,7 +67,7 @@ export function isInactive(lastSeen: Date | null, now: Date): boolean {
   return !lastSeen || now.getTime() - lastSeen.getTime() > INACTIVE_AFTER_DAYS * DAY_MS
 }
 
-/** "khaleel.eu@gmail.com" -> "k•••@gmail.com". */
+/** "owner@example.com" -> "o•••@example.com". */
 export function maskEmail(email: string): string {
   const at = email.lastIndexOf('@')
   if (at < 1) return email ? '•••' : ''
