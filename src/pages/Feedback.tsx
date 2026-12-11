@@ -544,7 +544,7 @@ function ListSkeleton() {
 function JustShipped({ posts, onOpen, onAll }: { posts: Post[]; onOpen: (id: string) => void; onAll: () => void }) {
   const done = posts.filter((p) => p.status === 'done' && /^\d+(\.\d+)+$/.test(p.shippedIn))
   if (done.length === 0) return null
-  const latest = done.map((p) => p.shippedIn).sort(cmpVersion).at(-1)!
+  const latest = done.map((p) => p.shippedIn).sort(cmpVersion)[done.length - 1]
   const items = done.filter((p) => p.shippedIn === latest).sort((a, b) => b.votes - a.votes)
   const onAndroid = items.every((p) => p.platforms.includes('android'))
   return (
