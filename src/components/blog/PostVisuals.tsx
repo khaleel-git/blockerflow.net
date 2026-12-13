@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DemoVideo } from '../DemoVideo'
+import { YouTubeEmbed } from '../YouTubeEmbed'
 import {
   COMPARE_ROWS,
   COVENANT_EYES_CHECKED,
@@ -301,6 +302,11 @@ export function PostVisualBlock({ visual, video }: { visual: PostVisual; video?:
     case 'chooser':
       return <Chooser />
     case 'video':
-      return video ? <DemoVideo video={video} className="mt-8" caption={VIDEOS[video].name} /> : null
+      if (!video) return null
+      return VIDEOS[video].youtube ? (
+        <YouTubeEmbed video={video} className="mt-8" caption={VIDEOS[video].name} />
+      ) : (
+        <DemoVideo video={video} className="mt-8" caption={VIDEOS[video].name} />
+      )
   }
 }

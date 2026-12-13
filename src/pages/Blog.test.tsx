@@ -1,3 +1,4 @@
+import { VIDEOS } from '../seo/videos'
 import { describe, it, expect } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -43,7 +44,11 @@ describe('blog posts', () => {
     expect(screen.getByRole('heading', { level: 1, name: h1 })).toBeInTheDocument()
     for (const f of post.faq) expect(screen.getByText(f.question)).toBeInTheDocument()
     expect(container.querySelector('script[type="application/ld+json"]')).not.toBeNull()
-    if (post.video) expect(container.querySelector('video[src^="/assets/videos/"]')).not.toBeNull()
+    if (post.video) {
+      const yt = VIDEOS[post.video].youtube
+      if (yt) expect(container.querySelector(`a[href="${yt}"]`)).not.toBeNull()
+      else expect(container.querySelector('video[src^="/assets/videos/"]')).not.toBeNull()
+    }
     expect(document.title).toBe(ROUTE_META.find((m) => m.path === `/blogs/${slug}`)!.title)
   })
 
