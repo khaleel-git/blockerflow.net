@@ -1,0 +1,253 @@
+import type { VideoKey } from './videos'
+
+/**
+ * Blog posts, kept as data like the guides so the page, the llms.txt copy and the sitemap all
+ * read the same text.
+ *
+ * Claims about Blockerflow are checked against the guides in articles.ts. Claims about other
+ * products are checked against their own pages and dated, because prices change: see `checked`.
+ */
+
+/** A picture or interactive block placed after a section's text. */
+export type PostVisual = 'models' | 'cost' | 'screens' | 'compare' | 'free' | 'chooser' | 'video'
+
+export interface PostSection {
+  /** Anchor for the table of contents. */
+  id: string
+  heading: string
+  paragraphs: string[]
+  bullets?: string[]
+  steps?: string[]
+  visual?: PostVisual
+}
+
+export type PostTopic = 'Comparisons' | 'Faith' | 'Habits' | 'Product'
+
+export interface Post {
+  slug: string
+  /** Browser tab and search result title, 65 characters at most. */
+  title: string
+  /** Search result snippet, 160 characters at most. */
+  description: string
+  h1: string
+  topic: PostTopic
+  /** Short line above the card title on the blog home. */
+  kicker: string
+  published: string
+  updated: string
+  readMinutes: number
+  /** Three short takeaways shown in a box at the top. */
+  summary: string[]
+  intro: string
+  video?: VideoKey
+  sections: PostSection[]
+  faq: { question: string; answer: string }[]
+  /** Card colours on the blog home: two stops of a gradient. */
+  accent: [string, string]
+}
+
+/** When the competitor facts in a post were last checked. */
+export const COVENANT_EYES_CHECKED = 'December 2026'
+
+/** Covenant Eyes' prices on its own website, as checked. */
+export const COVENANT_EYES_PRICE = { monthly: 18, yearly: 198 }
+
+/** One row of the side by side table. `true` and `false` render as a tick or a cross. */
+export interface CompareRow {
+  feature: string
+  blockerflow: string | boolean
+  covenantEyes: string | boolean
+}
+
+export const COMPARE_ROWS: CompareRow[] = [
+  { feature: 'Price', blockerflow: 'Free', covenantEyes: `About $${COVENANT_EYES_PRICE.monthly} a month or $${COVENANT_EYES_PRICE.yearly} a year` },
+  { feature: 'Blocks adult websites', blockerflow: true, covenantEyes: true },
+  { feature: 'How accountability works', blockerflow: 'A partner stands in front of the off switch', covenantEyes: 'A partner reads reports of what was on screen' },
+  { feature: 'Explicit pictures on screen', blockerflow: 'Checked and blocked on the device', covenantEyes: 'Blurred and flagged in a report' },
+  { feature: 'Friend approves before protection goes off', blockerflow: true, covenantEyes: false },
+  { feature: 'Screenshots sent to a partner', blockerflow: false, covenantEyes: 'Blurred screenshots in reports' },
+  { feature: '24 hour delay option', blockerflow: true, covenantEyes: false },
+  { feature: 'Blocks only Reels and Shorts, keeps the app', blockerflow: true, covenantEyes: false },
+  { feature: 'Browsing checked on the device', blockerflow: true, covenantEyes: 'Screenshots are scanned and blurred on the device' },
+  { feature: 'Android', blockerflow: true, covenantEyes: true },
+  { feature: 'Windows and Mac', blockerflow: true, covenantEyes: true },
+  { feature: 'iPhone', blockerflow: false, covenantEyes: true },
+]
+
+/** Free Android options other than Blockerflow, for the "other free blockers" section. */
+export const FREE_OPTIONS = [
+  {
+    name: 'Private DNS with a family filter',
+    what: 'Android Settings, Network, Private DNS. Enter a family filter hostname such as family-filter-dns.cleanbrowsing.org.',
+    good: 'Free, works in every app, nothing to install.',
+    catch: 'Anyone can switch it back off in the same settings screen in a few seconds.',
+  },
+  {
+    name: 'Google SafeSearch',
+    what: 'Filters explicit results in Google Search.',
+    good: 'Free and already there.',
+    catch: 'Only covers Google Search. Typing an address or using another search engine skips it.',
+  },
+  {
+    name: 'Blockerflow',
+    what: 'Blocks adult sites and searches, Reels and Shorts, and any app or site you add.',
+    good: 'Free, with a partner, a 24 hour wait or a typing challenge before you can switch it off.',
+    catch: 'No iPhone version yet.',
+  },
+]
+
+export const POSTS: Post[] = [
+  {
+    slug: 'free-covenant-eyes-alternative-android',
+    title: 'Best Free Porn Blocker for Android: Covenant Eyes Alternative',
+    description:
+      'Looking for a free Covenant Eyes alternative? Compare price, accountability and features, and see the best free porn blocker for Android in 2026.',
+    h1: 'The best free porn blocker for Android, and a free alternative to Covenant Eyes',
+    topic: 'Comparisons',
+    kicker: 'Comparison',
+    published: '2026-12-14T09:00:00+01:00',
+    updated: '2026-12-14T09:00:00+01:00',
+    readMinutes: 7,
+    accent: ['#4F46E5', '#0EA5E9'],
+    video: 'homePitch',
+    summary: [
+      `Covenant Eyes works, but it costs about $${COVENANT_EYES_PRICE.yearly} a year, and it tells your partner after the fact.`,
+      'Blockerflow is free, and puts your partner in front of the off switch, before anything happens.',
+      'Pick Covenant Eyes if you need iPhone or want screenshot reports. Pick Blockerflow if you are on Android and want it free.',
+    ],
+    intro:
+      'Covenant Eyes is the name most people hear first, often from a pastor, a counsellor or a friend in recovery. It has helped a lot of people. It is also a subscription, and for a student, a young family or anyone outside a rich country, the price is a real barrier. This guide compares the two approaches honestly, shows what each costs, and lists the free porn blockers for Android that actually hold up.',
+    sections: [
+      {
+        id: 'two-models',
+        heading: 'Two ways a blocker can keep you accountable',
+        paragraphs: [
+          'Every accountability app answers one question: when do the people who care about you get involved?',
+          'Covenant Eyes answers "afterwards". Its Screen Accountability takes screenshots at random, scans them for explicit content, blurs them on the device, and sends a report to the partner you chose. The conversation happens after the fact.',
+          'Blockerflow answers "before". It blocks the content, and then guards the off switch. Turning off the adult content blocker or uninstalling the app has to go through your partner first: a friend who approves by email, a 24 hour wait, or a typing challenge. The conversation happens before the relapse, at the one moment it can still change the outcome.',
+          'Neither is wrong. Some people need the honesty of a report. Many more relapse because a blocker came off in two taps at one in the morning, and for them the gate matters more than the report.',
+        ],
+        visual: 'models',
+      },
+      {
+        id: 'cost',
+        heading: 'What Covenant Eyes costs',
+        paragraphs: [
+          `When we checked in ${COVENANT_EYES_CHECKED}, Covenant Eyes cost about $${COVENANT_EYES_PRICE.monthly} a month or $${COVENANT_EYES_PRICE.yearly} a year on its own website, a little more through the app stores, with a lifetime option as well. One plan covers a household. Prices change, so check their site for the current figure.`,
+          'Recovery is rarely quick. Over five years, the yearly plan comes to around a thousand dollars. Blockerflow costs nothing, and is kept free by donations.',
+        ],
+        visual: 'cost',
+      },
+      {
+        id: 'blockerflow',
+        heading: 'Blockerflow: a free Covenant Eyes alternative for Android',
+        paragraphs: [
+          'Blockerflow is a free blocker for Android, Windows and Mac. On Android it blocks adult websites and adult image and video searches across browsers and apps, and it can block only the short video feeds (Instagram Reels, YouTube Shorts, Snapchat Spotlight, Facebook Reels) while leaving messages and normal videos working.',
+          'The part that makes it a real alternative is the accountability partner. You choose one of four:',
+        ],
+        bullets: [
+          'Friend: a trusted person gets an email with approve and deny links and a six digit PIN. They do not need the app, and your phone never receives the PIN, so it cannot be found on the device.',
+          'Time Delay: every change waits 24 hours. Urges rarely last that long.',
+          'Myself: you type out a long list of random words before anything changes. Often you change your mind halfway through.',
+          'AI Coach: you explain your reason and a strict coach decides. If it cannot be reached, it offers the 24 hour timer instead, never a free pass.',
+        ],
+        visual: 'screens',
+      },
+      {
+        id: 'side-by-side',
+        heading: 'Blockerflow and Covenant Eyes side by side',
+        paragraphs: [
+          'Tap "Only the differences" to hide the rows where they are the same.',
+        ],
+        visual: 'compare',
+      },
+      {
+        id: 'other-free',
+        heading: 'Other free porn blockers for Android',
+        paragraphs: [
+          'If you want something free, these are the honest options. The first two cost nothing and are worth turning on whatever else you use. Their weakness is the same: they are easy to switch off, which is exactly when they are needed most.',
+        ],
+        visual: 'free',
+      },
+      {
+        id: 'choose',
+        heading: 'Which one should you choose?',
+        paragraphs: [
+          'Answer three questions and we will tell you, even if the answer is not us.',
+        ],
+        visual: 'chooser',
+      },
+      {
+        id: 'video',
+        heading: 'See it in 90 seconds',
+        paragraphs: [
+          'A walkthrough of Blockerflow on Android: what it blocks, the accountability partners, uninstall protection and the streak.',
+        ],
+        visual: 'video',
+      },
+      {
+        id: 'setup',
+        heading: 'Set it up in five minutes',
+        paragraphs: [],
+        steps: [
+          'Install Blockerflow from Google Play and complete setup, which includes granting the Accessibility Service permission.',
+          'On the Blocking tab, switch on the adult content blocker, and any feeds you want gone.',
+          'Tap Edit on Accountability partner and choose Friend or Time Delay. Save Partner.',
+          'Open Settings with the gear and switch on Uninstall protection, then approve the device admin request.',
+          'In the Advanced group, switch on Block unsupported browsers so a second browser cannot get around it.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Is there a free version of Covenant Eyes?',
+        answer:
+          'Covenant Eyes offers a free Victory app with recovery content, but its blocking and Screen Accountability need a paid plan. If you need blocking with accountability for free on Android, Blockerflow is built for that.',
+      },
+      {
+        question: 'Does Blockerflow send screenshots to my partner?',
+        answer:
+          'No. Blockerflow does not take screenshots or send reports. Your partner is involved before protection can be switched off, not afterwards. If you specifically want screenshot reports, Covenant Eyes does that.',
+      },
+      {
+        question: 'Does my accountability partner need to install anything?',
+        answer:
+          'No. A Friend partner gets an email with approve and deny links and a PIN, so any email app works.',
+      },
+      {
+        question: 'Can I just uninstall Blockerflow?',
+        answer:
+          'Not on impulse. With Uninstall protection on, Android refuses to remove the app, and turning that off goes through your accountability partner. There is a clean route in Settings if you really want it gone.',
+      },
+      {
+        question: 'Is Blockerflow on iPhone?',
+        answer:
+          'Not yet. It runs on Android, Windows and Mac.',
+      },
+      {
+        question: 'How is Blockerflow free?',
+        answer:
+          'Donations keep it free. It has no third party advertising SDKs and does not sell your data.',
+      },
+    ],
+  },
+]
+
+/** Posts planned next, shown on the blog home as coming soon. Not linked, not in the sitemap. */
+export const UPCOMING: { title: string; topic: PostTopic }[] = [
+  { title: 'Why blockers get switched off at 1am, and what to put in the way', topic: 'Habits' },
+  { title: 'Christian accountability without a monthly subscription', topic: 'Faith' },
+  { title: 'Lowering the gaze on a smartphone: a practical guide for Muslims', topic: 'Faith' },
+  { title: 'Reels, Shorts and the slide: how short video feeds lead to porn', topic: 'Habits' },
+]
+
+export const POST_TOPICS: PostTopic[] = ['Comparisons', 'Faith', 'Habits', 'Product']
+
+export function getPost(slug: string): Post | undefined {
+  return POSTS.find((p) => p.slug === slug)
+}
+
+/** Readable date, fixed to English so the prerendered page and the browser agree. */
+export function formatPostDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}

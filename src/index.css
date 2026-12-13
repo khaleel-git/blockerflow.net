@@ -79,3 +79,21 @@
 @media (prefers-reduced-motion: reduce) {
   .skel { animation: none; }
 }
+
+/* Blog: the off switch toy shakes when tried, and its wait bar slides. Still when motion is reduced. */
+@keyframes blog-shake {
+  20% { transform: translateX(-8px) rotate(-1deg); }
+  40% { transform: translateX(7px) rotate(1deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes blog-wait {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+@keyframes blog-grow {
+  from { transform: scaleY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="blog-shake"] { animation: none !important; }
+}

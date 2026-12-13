@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { ARTICLES } from './articles'
-import { articleMarkdown, llmsFullTxt, llmsTxt, robotsTxt } from './llms'
+import { POSTS } from './posts'
+import { articleMarkdown, llmsFullTxt, llmsTxt, postMarkdown, robotsTxt } from './llms'
 
 describe('AI crawler files', () => {
   it('robots.txt allows everyone and names the AI crawlers', () => {
@@ -25,6 +26,17 @@ describe('AI crawler files', () => {
       expect(md).toContain(`# ${a.h1}`)
       for (const f of a.faq) expect(md).toContain(f.answer)
     }
-    expect(llmsFullTxt().split('\n---\n').length).toBe(ARTICLES.length + 1)
+    expect(llmsFullTxt().split('\n---\n').length).toBe(ARTICLES.length + POSTS.length + 1)
+  })
+
+  it('a blog post in markdown carries its comparison table and FAQ, and llms.txt links it', () => {
+    const txt = llmsTxt()
+    for (const p of POSTS) {
+      expect(txt).toContain(`https://blockerflow.net/blogs/${p.slug}.md`)
+      const md = postMarkdown(p)
+      expect(md).toContain(`# ${p.h1}`)
+      for (const f of p.faq) expect(md).toContain(f.answer)
+    }
+    expect(postMarkdown(POSTS[0])).toContain('| Feature | Blockerflow | Covenant Eyes |')
   })
 })

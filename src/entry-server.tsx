@@ -5,7 +5,8 @@ import { ROUTE_META, NOT_FOUND_META, type RouteMeta } from './seo/routes'
 import { renderHead } from './seo/head'
 import { ROUTE_VIDEOS } from './seo/routeVideos'
 import { ARTICLES } from './seo/articles'
-import { articleMarkdown, articleMarkdownPath, llmsFullTxt, llmsTxt, robotsTxt } from './seo/llms'
+import { POSTS } from './seo/posts'
+import { articleMarkdown, articleMarkdownPath, llmsFullTxt, llmsTxt, postMarkdown, postMarkdownPath, robotsTxt } from './seo/llms'
 
 export { ROUTE_META, NOT_FOUND_META, ROUTE_VIDEOS, renderHead }
 
@@ -16,6 +17,7 @@ export function aiFiles(): Record<string, string> {
     '/llms.txt': llmsTxt(),
     '/llms-full.txt': llmsFullTxt(),
     ...Object.fromEntries(ARTICLES.map((a) => [articleMarkdownPath(a.slug), articleMarkdown(a)])),
+    ...Object.fromEntries(POSTS.map((p) => [postMarkdownPath(p.slug), postMarkdown(p)])),
   }
 }
 export type { RouteMeta }

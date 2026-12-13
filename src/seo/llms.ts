@@ -1,6 +1,7 @@
 // Plain text versions of the site for AI assistants and answer engines (the llms.txt convention,
 // https://llmstxt.org). Built from the same data as the pages, so they cannot drift from them.
 import { ARTICLES, type Article, type ArticleNotice } from './articles'
+import { COMPARE_ROWS, COVENANT_EYES_CHECKED, FREE_OPTIONS, POSTS, type Post } from './posts'
 import { ROUTE_META } from './routes'
 import { MAC_GUIDE_PATH, PLAY_STORE_URL, SITE_URL, WINDOWS_STORE_URL, YOUTUBE_URL, absoluteUrl } from './site'
 
@@ -69,6 +70,51 @@ export function articleMarkdown(a: Article): string {
   return out.join('\n') + '\n'
 }
 
+/** Where a blog post's markdown copy is served. */
+export function postMarkdownPath(slug: string): string {
+  return `/blogs/${slug}.md`
+}
+
+function cell(v: string | boolean): string {
+  return v === true ? 'Yes' : v === false ? 'No' : v
+}
+
+/** The text a post's interactive pictures carry, so a reader of the markdown copy misses nothing. */
+function visualMarkdown(p: Post, visual: Post['sections'][number]['visual']): string[] {
+  switch (visual) {
+    case 'compare':
+      return [
+        '| Feature | Blockerflow | Covenant Eyes |',
+        '|---|---|---|',
+        ...COMPARE_ROWS.map((r) => `| ${r.feature} | ${cell(r.blockerflow)} | ${cell(r.covenantEyes)} |`),
+        '',
+        `Covenant Eyes details checked ${COVENANT_EYES_CHECKED}.`,
+      ]
+    case 'free':
+      return FREE_OPTIONS.flatMap((o) => [`- **${o.name}**: ${o.what} Good: ${o.good} Catch: ${o.catch}`])
+    case 'video':
+      return p.video ? [`Video: ${p.video === 'homePitch' ? 'https://www.youtube.com/watch?v=6ffx2L_8qys' : ''}`] : []
+    default:
+      return []
+  }
+}
+
+/** One blog post as markdown, with the same content as its page. */
+export function postMarkdown(p: Post): string {
+  const out = [`# ${p.h1}`, '', `Source: ${absoluteUrl(`/blogs/${p.slug}`)}`, '', ...p.summary.map((s) => `- ${s}`), '', p.intro]
+  for (const s of p.sections) {
+    out.push('', `## ${s.heading}`)
+    for (const para of s.paragraphs) out.push('', para)
+    if (s.bullets) out.push('', ...s.bullets.map((b) => `- ${b}`))
+    if (s.steps) out.push('', ...s.steps.map((step, i) => `${i + 1}. ${step}`))
+    const extra = visualMarkdown(p, s.visual)
+    if (extra.length) out.push('', ...extra)
+  }
+  out.push('', '## Frequently asked questions')
+  for (const f of p.faq) out.push('', `### ${f.question}`, '', f.answer)
+  return out.join('\n') + '\n'
+}
+
 function pageTitle(path: string): string {
   return ROUTE_META.find((r) => r.path === path)?.title ?? path
 }
@@ -96,6 +142,10 @@ export function llmsTxt(): string {
     `- [${pageTitle('/guide')}](${absoluteUrl('/guide')}): the five setup steps for the Android app.`,
     ...guides,
     '',
+    '## Blog',
+    '',
+    ...POSTS.map((p) => `- [${p.h1}](${SITE_URL}${postMarkdownPath(p.slug)}): ${p.description}`),
+    '',
     '## Optional',
     '',
     `- [Full text of every guide](${SITE_URL}/llms-full.txt)`,
@@ -109,5 +159,5 @@ export function llmsTxt(): string {
 
 /** Every guide in one file, for assistants that read a whole site in a single fetch. */
 export function llmsFullTxt(): string {
-  return [`# Blockerflow\n\n> ${SUMMARY}\n`, ...ARTICLES.map(articleMarkdown)].join('\n---\n\n')
+  return [`# Blockerflow\n\n> ${SUMMARY}\n`, ...ARTICLES.map(articleMarkdown), ...POSTS.map(postMarkdown)].join('\n---\n\n')
 }

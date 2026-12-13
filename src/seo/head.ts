@@ -12,7 +12,8 @@ function esc(value: string): string {
 /** The head tags for one page, as an HTML string for the prerender step. */
 export function renderHead(meta: RouteMeta): string {
   const url = absoluteUrl(meta.path)
-  const type = meta.path.startsWith('/guides/') ? 'article' : 'website'
+  const isArticle = meta.path.startsWith('/guides/') || meta.path.startsWith('/blogs/')
+  const type = isArticle ? 'article' : 'website'
   const lines = [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}">`,
@@ -25,7 +26,7 @@ export function renderHead(meta: RouteMeta): string {
       `<link rel="canonical" href="${esc(url)}">`,
       `<meta property="og:url" content="${esc(url)}">`,
     )
-    if (meta.path.startsWith('/guides/')) {
+    if (isArticle) {
       lines.push(`<link rel="alternate" type="text/markdown" href="${esc(SITE_URL + meta.path + '.md')}">`)
     }
   }

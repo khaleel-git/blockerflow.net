@@ -1,4 +1,5 @@
 import { ARTICLES } from './articles'
+import { POSTS } from './posts'
 
 export interface RouteMeta {
   path: string
@@ -44,6 +45,17 @@ export const ROUTE_META: RouteMeta[] = [
     path: `/guides/${a.slug}`,
     title: a.title,
     description: a.description,
+  })),
+  {
+    path: '/blogs',
+    title: 'Blockerflow Blog: Porn Blocker Comparisons, Habits and Faith',
+    description:
+      'Honest comparisons of porn blockers, free Covenant Eyes alternatives, and practical notes on habits, accountability and faith from the Blockerflow team.',
+  },
+  ...POSTS.map((p) => ({
+    path: `/blogs/${p.slug}`,
+    title: p.title,
+    description: p.description,
   })),
   {
     path: '/support',
