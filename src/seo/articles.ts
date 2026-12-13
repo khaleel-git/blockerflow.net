@@ -1,6 +1,7 @@
 import type { VideoKey } from './videos'
 import { MAC_DOWNLOAD_URL } from './site'
 import { WINDOWS_UNINSTALL_ARTICLE } from './articleWindowsUninstall'
+import { WINDOWS_HARDENING_ARTICLE } from './articleWindowsHardening'
 
 /** A highlighted warning with one command to copy, for a step many readers will hit. */
 export interface ArticleNotice {
@@ -1399,6 +1400,7 @@ export const ARTICLES: Article[] = [
     ],
   },
   WINDOWS_UNINSTALL_ARTICLE,
+  WINDOWS_HARDENING_ARTICLE,
 ]
 
 /** A guide to the Android app: every guide except the Mac one (it has its own download) and the Windows one. */

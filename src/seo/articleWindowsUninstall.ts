@@ -71,5 +71,5 @@ export const WINDOWS_UNINSTALL_ARTICLE: Article = {
         'Check that Uninstall protection was on and that you opened Blockerflow once after updating to 1.0.11.0. With protection off, Uninstall removes it for good, as it should.',
     },
   ],
-  related: ['how-to-stop-uninstalling-your-porn-blocker', 'accountability-partner-porn-blocker', 'porn-blocker-privacy-on-device'],
+  related: ['make-blockerflow-hard-to-bypass-on-windows', 'how-to-stop-uninstalling-your-porn-blocker', 'accountability-partner-porn-blocker'],
 }
