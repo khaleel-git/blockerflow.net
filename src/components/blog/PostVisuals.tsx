@@ -7,7 +7,7 @@ import {
   FREE_OPTIONS,
   type PostVisual,
 } from '../../seo/posts'
-import type { VideoKey } from '../../seo/videos'
+import { VIDEOS, type VideoKey } from '../../seo/videos'
 
 function Frame({ children, caption, className = '' }: { children: React.ReactNode; caption?: string; className?: string }) {
   return (
@@ -301,6 +301,6 @@ export function PostVisualBlock({ visual, video }: { visual: PostVisual; video?:
     case 'chooser':
       return <Chooser />
     case 'video':
-      return video ? <DemoVideo video={video} className="mt-8" caption="Blockerflow for Android in 90 seconds." /> : null
+      return video ? <DemoVideo video={video} className="mt-8" caption={VIDEOS[video].name} /> : null
   }
 }

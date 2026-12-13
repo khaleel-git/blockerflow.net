@@ -220,6 +220,16 @@ const DATA = {
     durationSeconds: 90,
     youtube: 'https://www.youtube.com/watch?v=6ffx2L_8qys',
   },
+  covenantAlt: {
+    src: '/assets/videos/covenant-eyes-alternative.mp4',
+    poster: '/assets/videos/covenant-eyes-alternative.jpg',
+    youtube: 'https://www.youtube.com/watch?v=oavC1IW7quw',
+    name: 'Free Covenant Eyes alternative: Blockerflow compared',
+    description:
+      'A narrated comparison of Covenant Eyes and Blockerflow: reports afterwards versus a partner before the off switch, five year cost, the four partner options, uninstall protection, and which one to choose.',
+    durationSeconds: 78,
+    landscape: true,
+  },
 
   instagramGuide: {
     src: '/assets/videos/instagram-guide.mp4',

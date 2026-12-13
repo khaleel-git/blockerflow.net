@@ -3,6 +3,7 @@
 import { ARTICLES, type Article, type ArticleNotice } from './articles'
 import { COMPARE_ROWS, COVENANT_EYES_CHECKED, FREE_OPTIONS, POSTS, type Post } from './posts'
 import { ROUTE_META } from './routes'
+import { VIDEOS } from './videos'
 import { MAC_GUIDE_PATH, PLAY_STORE_URL, SITE_URL, WINDOWS_STORE_URL, YOUTUBE_URL, absoluteUrl } from './site'
 
 /** Crawlers that fetch pages for AI search answers and model training. All are allowed. */
@@ -93,7 +94,7 @@ function visualMarkdown(p: Post, visual: Post['sections'][number]['visual']): st
     case 'free':
       return FREE_OPTIONS.flatMap((o) => [`- **${o.name}**: ${o.what} Good: ${o.good} Catch: ${o.catch}`])
     case 'video':
-      return p.video ? [`Video: ${p.video === 'homePitch' ? 'https://www.youtube.com/watch?v=6ffx2L_8qys' : ''}`] : []
+      return p.video ? [`Video: ${VIDEOS[p.video].youtube ?? absoluteUrl(VIDEOS[p.video].src)}`] : []
     default:
       return []
   }

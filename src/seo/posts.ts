@@ -109,7 +109,7 @@ export const POSTS: Post[] = [
     updated: '2026-12-14T09:00:00+01:00',
     readMinutes: 7,
     accent: ['#4F46E5', '#0EA5E9'],
-    video: 'homePitch',
+    video: 'covenantAlt',
     summary: [
       `Covenant Eyes works, but it costs about $${COVENANT_EYES_PRICE.yearly} a year, and it tells your partner after the fact.`,
       'Blockerflow is free, and puts your partner in front of the off switch, before anything happens.',
@@ -179,9 +179,9 @@ export const POSTS: Post[] = [
       },
       {
         id: 'video',
-        heading: 'See it in 90 seconds',
+        heading: 'The comparison in 78 seconds',
         paragraphs: [
-          'A walkthrough of Blockerflow on Android: what it blocks, the accountability partners, uninstall protection and the streak.',
+          'The same comparison as a short video: how each app handles accountability, what each costs over five years, and which one fits you.',
         ],
         visual: 'video',
       },
