@@ -121,7 +121,9 @@ export function BlogPost() {
           <p className="mt-8 text-sm font-semibold uppercase tracking-widest text-primary">{post.kicker}</p>
           <h1 className="mt-3 max-w-4xl font-display text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">{post.h1}</h1>
           <p className="mt-5 text-sm text-ink-muted">
-            By Khaleel, developer of Blockerflow · {formatPostDate(post.published)} · {post.readMinutes} min read
+            By Khaleel, developer of Blockerflow · {formatPostDate(post.published)}
+            {formatPostDate(post.updated) !== formatPostDate(post.published) && <> · Updated {formatPostDate(post.updated)}</>}
+            {' '}· {post.readMinutes} min read
           </p>
         </div>
       </header>

@@ -191,8 +191,8 @@ export const POSTS: Post[] = [
     topic: 'Comparisons',
     kicker: 'Roundup',
     published: '2026-12-14T14:30:00+01:00',
-    updated: '2026-12-14T14:30:00+01:00',
-    readMinutes: 6,
+    updated: '2026-12-14T16:30:00+01:00',
+    readMinutes: 7,
     accent: ['#059669', '#0EA5E9'],
     summary: [
       'Three of the six are free with no trial: Blockerflow, Acutis Firewall and a family DNS filter.',
@@ -202,6 +202,20 @@ export const POSTS: Post[] = [
     intro:
       'Search for a free porn blocker and most of what comes up is a free download with a paid plan behind it. So we checked six options on their own websites in December 2026 and sorted them by what you get without paying. One note first: we make Blockerflow, which is one of the six. Read it with that in mind; we say plainly where something else is the better pick.',
     sections: [
+      {
+        id: 'short-answer',
+        heading: 'The short answer',
+        paragraphs: [
+          'There is no single best blocker for everyone. If you want one that is free on Android, Windows and Mac, checks explicit pictures on the device, and asks a partner before it can be switched off, Blockerflow is built for that. If you only need simple site blocking on Android and want open source, Acutis Firewall is a good free choice. If you need iPhone, or a parent dashboard, a paid app such as Canopy or Covenant Eyes fits better.',
+        ],
+      },
+      {
+        id: 'how-we-checked',
+        heading: 'How we checked',
+        paragraphs: [
+          'Every fact about another product comes from that product\'s own website or store listing, read in December 2026, not from memory or other reviews. We compared platforms, what works without paying, website blocking, picture checking, accountability, and how hard protection is to switch off. Products whose own pages we could not read are left out rather than guessed at. Blockerflow facts are checked against the app itself.',
+        ],
+      },
       {
         id: 'free-or-trial',
         heading: 'Free, or a free trial?',
@@ -256,6 +270,18 @@ export const POSTS: Post[] = [
         heading: 'The catch with DNS',
         paragraphs: [
           'Anyone can switch it back off in the same screen in a few seconds, and it never sees pictures. It is a good first layer for a family phone, but on its own it will not hold on a bad night.',
+        ],
+      },
+      {
+        id: 'windows-mac',
+        heading: 'Free options on Windows and Mac',
+        paragraphs: [
+          'Acutis Firewall is Android only, so on a computer the free choices are different.',
+        ],
+        bullets: [
+          'Blockerflow: free on Windows and Mac, with adult site blocking and the picture check. On Windows the picture check is built in; on a Mac it needs macOS 14 or newer and Screen Recording allowed.',
+          'Cold Turkey Blocker: its free version blocks the websites you list, with timed blocks, on Windows and Mac. Locking a block so it cannot be stopped, uninstall prevention and blocking apps are in Pro, a one time purchase with a 7 day trial.',
+          'A family DNS filter: set it in the network settings of Windows or macOS. Free, but as easy to undo as on a phone.',
         ],
       },
       {
