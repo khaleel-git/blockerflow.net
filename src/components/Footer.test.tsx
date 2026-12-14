@@ -42,7 +42,7 @@ describe('Footer', () => {
     expect(href('Google Play')).toBe('https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow')
     expect(href('Microsoft Store')).toMatch(/^https:\/\/apps\.microsoft\.com\//)
     expect(href('YouTube')).toBe('https://www.youtube.com/@Get_BlockerFlow')
-    expect(href('Instagram')).toBe('https://www.instagram.com/get_blockerflow/')
+    expect(href('Instagram')).toBe('https://www.instagram.com/blockerflow_net/')
     expect(href('Facebook')).toBe('https://www.facebook.com/blockerflow/')
     expect(href('TikTok')).toBe('https://www.tiktok.com/@blockerflow')
     expect(href('LinkedIn')).toBe('https://www.linkedin.com/company/blockerflow/')

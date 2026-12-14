@@ -12,7 +12,7 @@ export const YOUTUBE_URL = 'https://www.youtube.com/@Get_BlockerFlow'
 /** Blockerflow's social pages (owner, 2026-12-10), in the footer's order. */
 export const SOCIALS = [
   { name: 'YouTube', url: YOUTUBE_URL },
-  { name: 'Instagram', url: 'https://www.instagram.com/get_blockerflow/' },
+  { name: 'Instagram', url: 'https://www.instagram.com/blockerflow_net/' },
   { name: 'Facebook', url: 'https://www.facebook.com/blockerflow/' },
   { name: 'TikTok', url: 'https://www.tiktok.com/@blockerflow' },
   { name: 'LinkedIn', url: 'https://www.linkedin.com/company/blockerflow/' },
