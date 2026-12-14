@@ -1,7 +1,7 @@
 // Plain text versions of the site for AI assistants and answer engines (the llms.txt convention,
 // https://llmstxt.org). Built from the same data as the pages, so they cannot drift from them.
 import { ARTICLES, type Article, type ArticleNotice } from './articles'
-import { COMPARE_ROWS, COVENANT_EYES_CHECKED, FREE_OPTIONS, POSTS, type Post } from './posts'
+import { COMPARE_ROWS, COVENANT_EYES_CHECKED, FREE_OPTIONS, POSTS, ROUNDUP_CHECKED, ROUNDUP_PRODUCTS, ROUNDUP_ROWS, type Post } from './posts'
 import { ROUTE_META } from './routes'
 import { VIDEOS } from './videos'
 import { MAC_GUIDE_PATH, PLAY_STORE_URL, SITE_URL, WINDOWS_STORE_URL, YOUTUBE_URL, absoluteUrl } from './site'
@@ -90,6 +90,14 @@ function visualMarkdown(p: Post, visual: Post['sections'][number]['visual']): st
         ...COMPARE_ROWS.map((r) => `| ${r.feature} | ${cell(r.blockerflow)} | ${cell(r.covenantEyes)} |`),
         '',
         `Covenant Eyes details checked ${COVENANT_EYES_CHECKED}.`,
+      ]
+    case 'roundup':
+      return [
+        `| Feature | ${ROUNDUP_PRODUCTS.map((x) => x.name).join(' | ')} |`,
+        `|---|${ROUNDUP_PRODUCTS.map(() => '---').join('|')}|`,
+        ...ROUNDUP_ROWS.map((r) => `| ${r.feature} | ${ROUNDUP_PRODUCTS.map((x) => cell(r.values[x.key])).join(' | ')} |`),
+        '',
+        `Details from each product's own website, checked ${ROUNDUP_CHECKED}.`,
       ]
     case 'free':
       return FREE_OPTIONS.flatMap((o) => [`- **${o.name}**: ${o.what} Good: ${o.good} Catch: ${o.catch}`])

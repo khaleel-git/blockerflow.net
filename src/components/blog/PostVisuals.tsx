@@ -6,6 +6,9 @@ import {
   COVENANT_EYES_CHECKED,
   COVENANT_EYES_PRICE,
   FREE_OPTIONS,
+  ROUNDUP_CHECKED,
+  ROUNDUP_PRODUCTS,
+  ROUNDUP_ROWS,
   type PostVisual,
 } from '../../seo/posts'
 import { VIDEOS, type VideoKey } from '../../seo/videos'
@@ -205,6 +208,59 @@ export function CompareTable() {
   )
 }
 
+/** Six products side by side, with a switch that keeps only the ones that are free without a trial. */
+export function RoundupTable() {
+  const [freeOnly, setFreeOnly] = useState(false)
+  const products = freeOnly ? ROUNDUP_PRODUCTS.filter((p) => p.free) : ROUNDUP_PRODUCTS
+  return (
+    <Frame caption={`Each product's details from its own website, checked ${ROUNDUP_CHECKED}. Prices change.`}>
+      <div className="mb-3 flex justify-end">
+        <button
+          type="button"
+          aria-pressed={freeOnly}
+          onClick={() => setFreeOnly((v) => !v)}
+          className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+            freeOnly ? 'border-primary bg-primary text-white' : 'border-outline bg-surface text-ink-muted hover:text-ink'
+          }`}
+        >
+          Only the free ones
+        </button>
+      </div>
+      <div className="overflow-x-auto rounded-3xl border border-outline bg-surface">
+        <table className={`w-full text-left text-sm ${freeOnly ? 'min-w-[520px]' : 'min-w-[860px]'}`}>
+          <thead>
+            <tr className="border-b border-outline">
+              <th scope="col" className="px-4 py-4 font-semibold text-ink-muted">Feature</th>
+              {products.map((p) => (
+                <th
+                  key={p.key}
+                  scope="col"
+                  className={`px-4 py-4 font-display text-base font-bold ${p.key === 'blockerflow' ? 'bg-primary-bg text-primary' : 'text-ink'}`}
+                >
+                  {p.name}
+                  {!p.free && <span className="ml-1.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-rose-600">paid</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ROUNDUP_ROWS.map((r) => (
+              <tr key={r.feature} className="border-b border-outline last:border-0">
+                <th scope="row" className="px-4 py-3.5 font-medium text-ink">{r.feature}</th>
+                {products.map((p) => (
+                  <td key={p.key} className={`px-4 py-3.5 ${p.key === 'blockerflow' ? 'bg-primary-bg/60' : ''}`}>
+                    <Cell value={r.values[p.key]} strong={p.key === 'blockerflow'} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Frame>
+  )
+}
+
 /** The free Android options as three cards, each with what it is good at and its catch. */
 export function FreeOptions() {
   return (
@@ -301,6 +357,8 @@ export function PostVisualBlock({ visual, video }: { visual: PostVisual; video?:
       return <FreeOptions />
     case 'chooser':
       return <Chooser />
+    case 'roundup':
+      return <RoundupTable />
     case 'video':
       if (!video) return null
       return VIDEOS[video].youtube ? (

@@ -37,6 +37,7 @@ describe('AI crawler files', () => {
       expect(md).toContain(`# ${p.h1}`)
       for (const f of p.faq) expect(md).toContain(f.answer)
     }
-    expect(postMarkdown(POSTS[0])).toContain('| Feature | Blockerflow | Covenant Eyes |')
+    expect(postMarkdown(POSTS.find((p) => p.slug === 'free-covenant-eyes-alternative-android')!)).toContain('| Feature | Blockerflow | Covenant Eyes |')
+    expect(postMarkdown(POSTS.find((p) => p.slug === 'best-free-porn-blockers')!)).toContain('| Feature | Blockerflow | Acutis Firewall |')
   })
 })

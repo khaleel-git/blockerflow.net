@@ -9,7 +9,7 @@ import type { VideoKey } from './videos'
  */
 
 /** A picture or interactive block placed after a section's text. */
-export type PostVisual = 'models' | 'cost' | 'screens' | 'compare' | 'free' | 'chooser' | 'video'
+export type PostVisual = 'models' | 'cost' | 'screens' | 'compare' | 'free' | 'chooser' | 'video' | 'roundup'
 
 export interface PostSection {
   /** Anchor for the table of contents. */
@@ -96,7 +96,221 @@ export const FREE_OPTIONS = [
   },
 ]
 
+/** When the products in the roundup were last checked on their own sites. */
+export const ROUNDUP_CHECKED = 'December 2026'
+
+/** Products in the roundup table, in column order. `free` marks the ones with no paid plan needed. */
+export const ROUNDUP_PRODUCTS = [
+  { key: 'blockerflow', name: 'Blockerflow', free: true },
+  { key: 'acutis', name: 'Acutis Firewall', free: true },
+  { key: 'dns', name: 'Family DNS filter', free: true },
+  { key: 'blockerx', name: 'BlockerX', free: false },
+  { key: 'canopy', name: 'Canopy', free: false },
+  { key: 'covenantEyes', name: 'Covenant Eyes', free: false },
+] as const
+
+export type RoundupKey = (typeof ROUNDUP_PRODUCTS)[number]['key']
+
+export interface RoundupRow {
+  feature: string
+  values: Record<RoundupKey, string | boolean>
+}
+
+/**
+ * Each value is from the product's own page, read December 2026: blockerx.net (home page prices, its
+ * pricing page was a placeholder), canopy.us/pricing, f-droid.org (Acutis Firewall), CleanBrowsing's family
+ * filter as in the Covenant Eyes post, and the Covenant Eyes facts above. Products whose pages could not be
+ * read (BlockP, HaramBlur) are left out rather than described from memory.
+ */
+export const ROUNDUP_ROWS: RoundupRow[] = [
+  {
+    feature: 'Free without a trial',
+    values: { blockerflow: true, acutis: true, dns: true, blockerx: '3 day trial', canopy: '7 day trial', covenantEyes: false },
+  },
+  {
+    feature: 'Price',
+    values: {
+      blockerflow: 'Free',
+      acutis: 'Free',
+      dns: 'Free',
+      blockerx: 'About $110 a year at its sale price',
+      canopy: 'From $8.33 a month, billed yearly',
+      covenantEyes: `About $${COVENANT_EYES_PRICE.yearly} a year`,
+    },
+  },
+  {
+    feature: 'Blocks adult websites',
+    values: { blockerflow: true, acutis: true, dns: true, blockerx: true, canopy: true, covenantEyes: true },
+  },
+  {
+    feature: 'Explicit pictures',
+    values: {
+      blockerflow: 'Checked on the device',
+      acutis: false,
+      dns: false,
+      blockerx: 'Says it identifies them',
+      canopy: 'AI filtering',
+      covenantEyes: 'Blurred in reports',
+    },
+  },
+  {
+    feature: 'Accountability partner',
+    values: {
+      blockerflow: 'Before it comes off',
+      acutis: false,
+      dns: false,
+      blockerx: 'Paid plans',
+      canopy: true,
+      covenantEyes: 'Reports afterwards',
+    },
+  },
+  {
+    feature: 'Blocks Reels and Shorts only',
+    values: { blockerflow: true, acutis: false, dns: false, blockerx: false, canopy: false, covenantEyes: false },
+  },
+  {
+    feature: 'Platforms',
+    values: {
+      blockerflow: 'Android, Windows, Mac',
+      acutis: 'Android 10 or newer',
+      dns: 'Any device',
+      blockerx: 'Android, iPhone, Windows, Mac, Chrome',
+      canopy: 'Android, iPhone, Windows, Mac, Chrome',
+      covenantEyes: 'Android, iPhone, Windows, Mac',
+    },
+  },
+]
+
 export const POSTS: Post[] = [
+  {
+    slug: 'best-free-porn-blockers',
+    title: 'Best Free Porn Blockers in 2026: Which Are Really Free',
+    description:
+      'We checked six porn blockers for what is free and what is a trial: Blockerflow, Acutis Firewall, family DNS, BlockerX, Canopy and Covenant Eyes.',
+    h1: 'The best free porn blockers in 2026, and which ones are really free',
+    topic: 'Comparisons',
+    kicker: 'Roundup',
+    published: '2026-12-14T14:30:00+01:00',
+    updated: '2026-12-14T14:30:00+01:00',
+    readMinutes: 6,
+    accent: ['#059669', '#0EA5E9'],
+    summary: [
+      'Three of the six are free with no trial: Blockerflow, Acutis Firewall and a family DNS filter.',
+      'Only Blockerflow of the free ones checks explicit pictures and puts a partner in front of the off switch.',
+      'If you need iPhone, the paid ones cover it and Blockerflow does not yet.',
+    ],
+    intro:
+      'Search for a free porn blocker and most of what comes up is a free download with a paid plan behind it. So we checked six options on their own websites in December 2026 and sorted them by what you get without paying. One note first: we make Blockerflow, which is one of the six. Read it with that in mind; we say plainly where something else is the better pick.',
+    sections: [
+      {
+        id: 'free-or-trial',
+        heading: 'Free, or a free trial?',
+        paragraphs: [
+          'Many blockers are free to install and then ask for a subscription for the parts that matter, such as image detection, a partner or uninstall protection. That is fair for a paid product, but it is not free. In this roundup, free means it keeps working at full strength without paying, with no trial running out.',
+        ],
+      },
+      {
+        id: 'at-a-glance',
+        heading: 'The six at a glance',
+        paragraphs: [
+          'Ticks and crosses are what each product says on its own site. Prices change, so check the product before you buy.',
+        ],
+        visual: 'roundup',
+      },
+      {
+        id: 'blockerflow',
+        heading: 'Blockerflow: free, with pictures checked and a partner at the switch',
+        paragraphs: [
+          'Blockerflow blocks adult websites and searches from a list of over a million sites, and checks the screen for explicit pictures with an image model that runs on your own device. It can also block only Reels, Shorts and Spotlight while the rest of each app keeps working.',
+          'What makes it hard to switch off is the accountability partner. Before protection comes off, one of these has to agree:',
+        ],
+        bullets: [
+          'Friend: a person approves or denies by email, from any email app, with nothing to install.',
+          'Time Delay: a wait of 24 hours, 48 hours, 3 days or 7 days.',
+          'Typing challenge or AI Coach: a pause to think before you decide.',
+          'Password: one someone else keeps.',
+        ],
+      },
+      {
+        id: 'acutis',
+        heading: 'Acutis Firewall: free and open source, sites only',
+        paragraphs: [
+          'Acutis Firewall is a free, open source Android app on F-Droid, under the MIT License, for Android 10 or newer. It runs a local VPN on the phone that answers not found for adult websites, so it works across apps as well as browsers, with no account, ads or tracking.',
+          'It blocks by web address only. It does not look at pictures, and it has no partner to stop it being turned off. It is a good choice if you want something simple and open source, and the self control is yours.',
+        ],
+      },
+      {
+        id: 'dns',
+        heading: 'A family DNS filter: free, no app, easy to undo',
+        paragraphs: [
+          'Android can send every web address lookup to a filtering service. A family filter such as CleanBrowsing answers nothing for adult sites, in every app, with nothing to install:',
+        ],
+        steps: [
+          'Open Settings, Network and internet, Private DNS.',
+          'Choose Private DNS provider hostname.',
+          'Enter family-filter-dns.cleanbrowsing.org and save.',
+        ],
+      },
+      {
+        id: 'dns-catch',
+        heading: 'The catch with DNS',
+        paragraphs: [
+          'Anyone can switch it back off in the same screen in a few seconds, and it never sees pictures. It is a good first layer for a family phone, but on its own it will not hold on a bad night.',
+        ],
+      },
+      {
+        id: 'paid',
+        heading: 'The paid ones: BlockerX, Canopy and Covenant Eyes',
+        paragraphs: [
+          'These three are good products that cost money after a trial or from the start. Here is what the money buys.',
+        ],
+        bullets: [
+          'BlockerX: a 3 day free trial, then about $110 a year or $200 once at the sale prices on its site. It says it identifies explicit images, and its paid plans include an accountability partner.',
+          'Canopy: a 7 day free trial and no free plan, from $8.33 a month billed yearly. Built for parents, with AI filtering of pornographic content and a camera filter for a child\'s phone.',
+          `Covenant Eyes: about $${COVENANT_EYES_PRICE.yearly} a year. Its partner model is reports afterwards: screenshots are blurred and your partner reviews them.`,
+          'All three run on iPhone, which Blockerflow does not yet.',
+        ],
+      },
+      {
+        id: 'choose',
+        heading: 'Which one should you pick?',
+        paragraphs: [],
+        bullets: [
+          'You want it free and hard to switch off: Blockerflow, with a Friend or Time Delay as your partner.',
+          'You want free and open source, and simple site blocking is enough: Acutis Firewall.',
+          'You want a quick filter on a family phone with nothing to install: a family DNS filter.',
+          'You need iPhone: one of the paid three. Canopy if it is for a child, Covenant Eyes if you want reports for an adult partner.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'What is the best completely free porn blocker?',
+        answer:
+          'Of the six we checked, Blockerflow is the only free one that checks explicit pictures and asks an accountability partner before it can be switched off. It runs on Android, Windows and Mac. Acutis Firewall and a family DNS filter are free too, but block by web address only.',
+      },
+      {
+        question: 'Is BlockerX free?',
+        answer:
+          'BlockerX offers a 3 day free trial. Its site lists a yearly plan and a one time lifetime plan; we did not find a free plan.',
+      },
+      {
+        question: 'Is Canopy free?',
+        answer:
+          'No. Canopy says it is a paid app with a 7 day free trial and no free plan.',
+      },
+      {
+        question: 'Do free porn blockers work on iPhone?',
+        answer:
+          'Of the free options here, only a DNS filter works on iPhone. Blockerflow and Acutis Firewall are not on iPhone. BlockerX, Canopy and Covenant Eyes are, as paid apps.',
+      },
+      {
+        question: 'Can a VPN get around a free porn blocker?',
+        answer:
+          'It depends on how it blocks. A VPN can route around a DNS filter. On Android, Blockerflow reads the address in supported browsers and checks pictures on the screen, so a VPN does not hide the page from it. On Windows a VPN that skips the system proxy also skips the blocker, which our guide to making Blockerflow hard to bypass on Windows covers.',
+      },
+    ],
+  },
   {
     slug: 'free-covenant-eyes-alternative-android',
     title: 'Best Free Porn Blocker for Android: Covenant Eyes Alternative',

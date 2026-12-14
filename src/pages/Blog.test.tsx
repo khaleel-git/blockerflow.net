@@ -14,6 +14,8 @@ function renderAt(path: string) {
   )
 }
 
+const CE_SLUG = 'free-covenant-eyes-alternative-android'
+
 describe('blog home', () => {
   it('lists every post and filters by topic and search', () => {
     renderAt('/blogs')
@@ -53,7 +55,7 @@ describe('blog posts', () => {
   })
 
   it('the comparison table can hide the rows that are the same', () => {
-    renderAt(`/blogs/${POSTS[0].slug}`)
+    renderAt(`/blogs/${CE_SLUG}`)
     const same = COMPARE_ROWS.filter((r) => r.blockerflow === r.covenantEyes)
     expect(same.length).toBeGreaterThan(0)
     expect(screen.getByRole('rowheader', { name: same[0].feature })).toBeInTheDocument()
@@ -62,11 +64,19 @@ describe('blog posts', () => {
   })
 
   it('the chooser gives an answer after three questions', () => {
-    renderAt(`/blogs/${POSTS[0].slug}`)
+    renderAt(`/blogs/${CE_SLUG}`)
     fireEvent.click(screen.getByRole('button', { name: 'Android' }))
     fireEvent.click(screen.getByRole('button', { name: 'A say before it comes off' }))
     fireEvent.click(screen.getByRole('button', { name: 'Nothing' }))
     expect(screen.getByText(/Free, on Android, and your partner stands/)).toBeInTheDocument()
+  })
+
+  it('the roundup table can keep only the free products', () => {
+    renderAt('/blogs/best-free-porn-blockers')
+    expect(screen.getByRole('columnheader', { name: /Canopy/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Only the free ones' }))
+    expect(screen.queryByRole('columnheader', { name: /Canopy/ })).toBeNull()
+    expect(screen.getByRole('columnheader', { name: /Acutis Firewall/ })).toBeInTheDocument()
   })
 
   it('does not use dash punctuation in post copy', () => {
