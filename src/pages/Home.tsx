@@ -52,6 +52,13 @@ const FEATURES = [
   },
 ]
 
+/** Platform requirements, from the privacy policy's picture check section. */
+const PICTURE_CHECK = [
+  { os: 'Android', when: 'Android 11 or newer, while Block adult content is on and after you accept its disclosure.' },
+  { os: 'Windows', when: 'Built into Block adult content. The window in front is checked; no extra permission.' },
+  { os: 'Mac', when: 'macOS 14 or newer, with Block adult images on and Screen Recording allowed.' },
+]
+
 const HOME_SCHEMA = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -97,9 +104,10 @@ export function Home() {
               Stay accountable.
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-ink-muted lg:mx-0">
-              Blockerflow blocks adult content and distracting social video feeds on Android,
-              Windows and Mac, backed by a real accountability system, not just a toggle you can
-              switch off the moment you're tempted.
+              Blockerflow is a free porn blocker for Android, Windows and Mac. It blocks adult
+              sites, searches and explicit pictures, checked on your own device, plus distracting
+              social video feeds, backed by a real accountability system, not just a toggle you
+              can switch off the moment you're tempted.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <GooglePlayBadge />
@@ -156,6 +164,34 @@ export function Home() {
               </div>
             )
           })}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-6 pb-20" aria-labelledby="picture-check">
+        <div className="rounded-3xl bg-ink px-8 py-12 text-white sm:px-12">
+          <p className="font-display text-sm font-semibold uppercase tracking-widest text-sky-300">
+            Image detection on your device
+          </p>
+          <h2 id="picture-check" className="mt-3 font-display text-2xl font-semibold sm:text-3xl">
+            It checks pictures too, not just addresses
+          </h2>
+          <p className="mt-4 max-w-2xl text-white/75">
+            Some explicit pictures have no web address that gives them away: in an app, a feed or a
+            chat. Blockerflow looks at the screen every few seconds with an image model, NudeNet,
+            that runs on your device. Pictures stay in memory only for that check and are never
+            uploaded or saved.
+          </p>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-3">
+            {PICTURE_CHECK.map((p) => (
+              <li key={p.os} className="rounded-2xl bg-white/10 p-5">
+                <p className="font-display text-lg font-semibold">{p.os}</p>
+                <p className="mt-2 text-sm text-white/75">{p.when}</p>
+              </li>
+            ))}
+          </ul>
+          <Link to="/privacy/" className="mt-8 inline-block font-medium text-sky-300 hover:underline">
+            How the picture check works, in detail &rarr;
+          </Link>
         </div>
       </section>
 

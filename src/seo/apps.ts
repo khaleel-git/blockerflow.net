@@ -2,7 +2,18 @@ import { MAC_DOWNLOAD_URL, PLAY_STORE_URL, SAME_AS, SITE_NAME, SITE_URL, WINDOWS
 
 const ICON = `${SITE_URL}/assets/icon-512.png`
 const DESCRIPTION =
-  'Blocks adult content and distracting social video feeds, backed by an accountability partner and uninstall protection.'
+  'Free porn blocker: blocks adult sites and searches, checks explicit pictures on the device, blocks Reels and Shorts, backed by an accountability partner and uninstall protection.'
+
+/** The same claims as the home page and the privacy policy, nothing more. */
+const FEATURES = [
+  'Blocks adult websites from a list of over 1.1 million domains, checked on the device',
+  'Checks the screen for explicit pictures with an image model that runs on the device; pictures are never uploaded or saved',
+  'Blocks Instagram and Facebook Reels, YouTube Shorts and Snapchat Spotlight while messages keep working',
+  'Accountability partner: a friend by email, a password, a time delay, a typing challenge or an AI coach before protection comes off',
+  'Uninstall protection',
+  'Focus Mode sessions',
+  'Free, with no ads and no subscription',
+]
 const FREE = { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
 
 /** The organisation behind the apps, with its pages elsewhere (Play, Microsoft Store, YouTube). */
@@ -23,6 +34,7 @@ export const ANDROID_APP = {
   operatingSystem: 'Android 7.0 or later',
   applicationCategory: 'LifestyleApplication',
   description: DESCRIPTION,
+  featureList: FEATURES,
   url: absoluteUrl('/android'),
   installUrl: PLAY_STORE_URL,
   downloadUrl: PLAY_STORE_URL,
@@ -39,6 +51,7 @@ export const WINDOWS_APP = {
   operatingSystem: 'Windows',
   applicationCategory: 'LifestyleApplication',
   description: DESCRIPTION,
+  featureList: FEATURES,
   url: `${SITE_URL}/`,
   installUrl: WINDOWS_STORE_URL,
   downloadUrl: WINDOWS_STORE_URL,
@@ -55,6 +68,7 @@ export const MAC_APP = {
   operatingSystem: 'macOS 12.3 or later',
   applicationCategory: 'LifestyleApplication',
   description: DESCRIPTION,
+  featureList: FEATURES,
   url: absoluteUrl('/guides/how-to-install-blockerflow-on-mac'),
   downloadUrl: MAC_DOWNLOAD_URL,
   image: ICON,
