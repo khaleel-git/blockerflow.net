@@ -53,6 +53,23 @@ describe('Admin', () => {
     await waitFor(() => expect(api.adminApi).toHaveBeenCalledWith(owner, { op: 'setSettings', deviceId: 'd1', settings: { block_adult_content: false }, uid: 'u1' }))
   })
 
+  it('shows the app\'s current switch names and lets support lengthen Time Delay only', async () => {
+    const newer = { ...detail, devices: [{ ...detail.devices[0], settings: { partner_mode_string: 'timedelay', time_delay_hours: 48, block_explicit_images: true, block_image_video_search: false, block_telegram_search: false } }] }
+    const api = fake((b) => (b.op === 'user' ? newer : route(b)))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<MemoryRouter><Admin api={api} /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Users' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'a@example.com' }))
+    expect(await screen.findByLabelText('Block explicit pictures')).toBeChecked()
+    expect(screen.getByLabelText('Force SafeSearch')).not.toBeChecked()
+    expect(screen.getByRole('option', { name: '24 hours' })).toBeDisabled()
+    expect(screen.getByRole('option', { name: 'Password' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/Time Delay length/), { target: { value: '168' } })
+    fireEvent.click(screen.getByLabelText('Block Telegram search'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(api.adminApi).toHaveBeenCalledWith(owner, { op: 'setSettings', deviceId: 'd1', settings: { time_delay_hours: 168, block_telegram_search: true }, uid: 'u1' }))
+  })
+
   it('says how many installs a device had, once', async () => {
     const reinstalled = { ...detail, devices: [{ ...detail.devices[0], installs: 3, earlierIds: ['d0', 'd00'] }] }
     const api = fake((b) => (b.op === 'user' ? reinstalled : route(b)))

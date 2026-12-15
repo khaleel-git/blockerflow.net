@@ -300,20 +300,36 @@ function StoreTab({ store }: { store: Store }) {
   )
 }
 
-const BOOL_LABELS: [string, string][] = [
-  ['block_adult_content', 'Block adult content'], ['block_image_video_search', 'Block image and video search'],
-  ['block_known_piracy_sites', 'Block piracy sites'], ['block_insta_reels', 'Block Instagram Reels'],
-  ['block_insta_search', 'Block Instagram search'], ['block_fb_reels', 'Block Facebook Reels'],
-  ['block_youtube_shorts', 'Block YouTube Shorts'], ['block_snap_videos', 'Block Snapchat videos'],
-  ['block_snap_search', 'Block Snapchat search'], ['block_x_videos', 'Block X videos'],
-  ['block_whatsapp_channels', 'Block WhatsApp channels'], ['block_telegram_channels', 'Block Telegram channels'],
-  ['block_unsupported_browsers', 'Block unsupported browsers'], ['block_newly_installed_apps', 'Block newly installed apps'],
-  ['uninstall_protection', 'Uninstall protection'], ['protect_focus_mode', 'Protect Focus Mode'],
+/**
+ * The switches in the Android app's order and sections (Blocking tab, 1.0.38), so support reads the
+ * same names the user sees. A switch shows only when the device synced it (older apps lack some).
+ */
+const BOOL_GROUPS: [string, [string, string][]][] = [
+  ['Content', [
+    ['block_adult_content', 'Block adult content'], ['block_explicit_images', 'Block explicit pictures'],
+    ['block_image_video_search', 'Force SafeSearch'], ['block_known_piracy_sites', 'Block piracy sites (not on Android since 1.0.26)'],
+  ]],
+  ['Social', [
+    ['block_fb_reels', 'Block Facebook reels'], ['block_insta_reels', 'Block Instagram reels'], ['block_insta_search', 'Block Instagram search'],
+    ['block_youtube_shorts', 'Block YouTube Shorts'], ['block_whatsapp_channels', 'Block WhatsApp channels'],
+    ['block_telegram_channels', 'Block Telegram channels'], ['block_telegram_search', 'Block Telegram search'],
+    ['block_other_telegram_apps', 'Block other Telegram apps'], ['block_snap_videos', 'Block Snapchat videos'],
+    ['block_snap_search', 'Block Snapchat search'], ['block_x_videos', 'Block X (Twitter) videos'],
+  ]],
+  ['Protection', [['uninstall_protection', 'Uninstall protection']]],
+  ['Advanced', [
+    ['block_unsupported_browsers', 'Block unsupported browsers'], ['block_newly_installed_apps', 'Block newly installed apps'],
+    ['protect_focus_mode', 'Protect Focus Mode'],
+  ]],
 ]
 const LIST_LABELS: [string, string][] = [
   ['blocklist', 'Blocked sites'], ['whitelist', 'Always allowed sites'], ['blocked_apps', 'Blocked apps (Android)'],
+  ['allowed_browser_apps', 'Allowed browsers (Android)'], ['auto_blocked_new_apps', 'Newly installed apps, blocked until allowed (Android)'],
+  ['focus_mode_extra_blocklist', 'Focus Mode: extra blocked sites'], ['focus_mode_allowlist', 'Focus Mode: allowed sites'],
   ['blocked_apps_mac', 'Blocked apps (Mac)'], ['blocked_apps_windows', 'Blocked apps (Windows)'],
 ]
+/** Android 1.0.37 Time Delay lengths, in hours. No value means 24 (before 1.0.37 every wait was a day). */
+const TIME_DELAY_HOURS: [number, string][] = [[24, '24 hours'], [48, '48 hours'], [72, '3 days'], [168, '7 days']]
 
 /** Only what was changed, in the server's types. */
 export function changedSettings(original: Record<string, unknown>, edited: Record<string, unknown>): Record<string, unknown> {
@@ -342,21 +358,40 @@ function DeviceEditor({ device, onSave, busy }: { device: AdminDevice; onSave: (
         <label className="text-sm text-ink">Accountability partner
           <select className="mt-1 w-full rounded-lg border border-outline bg-surface px-2 py-1.5" value={String(edit.partner_mode_string ?? 'myself').toLowerCase()}
             onChange={(e) => set('partner_mode_string', e.target.value)}>
-            <option value="myself">Myself</option><option value="friend">Friend</option><option value="timedelay">Time Delay</option><option value="ai">AI Coach</option>
+            <option value="myself">Myself</option><option value="friend">Friend</option><option value="timedelay">Time Delay</option>
+            {/* A password is set on the phone itself; support can see it is on, not switch to it. */}
+            <option value="password" disabled={String(device.settings.partner_mode_string ?? '').toLowerCase() !== 'password'}>Password</option>
+            <option value="ai">AI Coach</option>
           </select>
         </label>
+        {String(edit.partner_mode_string ?? '').toLowerCase() === 'timedelay' && (
+          <label className="text-sm text-ink">Time Delay length
+            <select className="mt-1 w-full rounded-lg border border-outline bg-surface px-2 py-1.5" value={Number(edit.time_delay_hours ?? 24)}
+              onChange={(e) => set('time_delay_hours', Number(e.target.value))}>
+              {TIME_DELAY_HOURS.map(([h, label]) => (
+                <option key={h} value={h} disabled={h < Number(device.settings.time_delay_hours ?? 24)}>{label}</option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-ink-muted">The app only takes a longer wait from support, never a shorter one.</span>
+          </label>
+        )}
         <label className="text-sm text-ink">Friend email
           <input className="mt-1 w-full rounded-lg border border-outline bg-surface px-2 py-1.5" value={String(edit.partner_email ?? '')} onChange={(e) => set('partner_email', e.target.value)} />
         </label>
       </div>
-      <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-        {BOOL_LABELS.filter(([k]) => k in edit).map(([k, label]) => (
-          <label key={k} className="flex items-center justify-between gap-3 py-1 text-sm text-ink">
-            {label}
-            <input type="checkbox" className="h-4 w-4 accent-[var(--color-primary)]" checked={edit[k] === true} onChange={(e) => set(k, e.target.checked)} />
-          </label>
-        ))}
-      </div>
+      {BOOL_GROUPS.map(([group, labels]) => labels.some(([k]) => k in edit) && (
+        <fieldset key={group}>
+          <legend className="text-xs font-semibold text-ink-muted">{group}</legend>
+          <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+            {labels.filter(([k]) => k in edit).map(([k, label]) => (
+              <label key={k} className="flex items-center justify-between gap-3 py-1 text-sm text-ink">
+                {label}
+                <input type="checkbox" className="h-4 w-4 accent-[var(--color-primary)]" checked={edit[k] === true} onChange={(e) => set(k, e.target.checked)} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
       <div className="grid gap-3 sm:grid-cols-2">
         {LIST_LABELS.filter(([k]) => k in edit).map(([k, label]) => (
           <label key={k} className="text-sm text-ink">{label} (one per line)
@@ -365,6 +400,11 @@ function DeviceEditor({ device, onSave, busy }: { device: AdminDevice; onSave: (
           </label>
         ))}
       </div>
+      {device.platform === 'android' && (
+        <p className="text-xs text-ink-muted">
+          Not synced, so not shown: My words (keywords), Allowed apps, blocked Settings pages and Focus Mode schedules. Ask the user for these.
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline pt-3">
         <span className="text-xs text-ink-muted">
           {Object.keys(changes).length ? `Changed: ${Object.keys(changes).join(', ')}. The user is emailed.` : 'No changes.'}
@@ -538,13 +578,14 @@ function UsersTab({ api, user, onOpen }: { api: AdminApi; user: DashboardUser; o
 
 interface BlockReport {
   id: string; platform: string; appVersion: string; app: string; message: string; detail: string; note: string
-  email: string; uid: string; status: 'open' | 'allowed' | 'correct'; createdAtMs: number | null
+  email: string; uid: string; status: 'open' | 'allowed' | 'correct' | 'fixed'; createdAtMs: number | null
   hasScreen?: boolean
 }
 const REPORT_STATUS: Record<BlockReport['status'], { label: string; cls: string }> = {
   open: { label: 'Open', cls: 'bg-amber-50 text-amber-900' },
   allowed: { label: 'Will allow', cls: 'bg-green-50 text-green-800' },
   correct: { label: 'Block correct', cls: 'bg-slate-100 text-slate-600' },
+  fixed: { label: 'Fixed in app', cls: 'bg-blue-50 text-blue-800' },
 }
 
 /** The pixelated screenshot a user chose to attach (Android 1.0.38); fetched only when opened, deleted after 30 days. */
@@ -606,6 +647,7 @@ function ReportsTab({ api, user, onOpenUser }: { api: AdminApi; user: DashboardU
           <div className="mt-4 flex flex-wrap gap-2">
             {r.status !== 'allowed' && <Btn onClick={() => resolve(r.id, 'allowed')}>Will allow</Btn>}
             {r.status !== 'correct' && <Btn tone="outline" onClick={() => resolve(r.id, 'correct')}>Block is correct</Btn>}
+            {r.status !== 'fixed' && <Btn tone="outline" onClick={() => resolve(r.id, 'fixed')}>Fixed in app</Btn>}
             {r.status !== 'open' && <Btn tone="outline" onClick={() => resolve(r.id, 'open')}>Reopen</Btn>}
           </div>
         </article>
