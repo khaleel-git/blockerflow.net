@@ -539,11 +539,23 @@ function UsersTab({ api, user, onOpen }: { api: AdminApi; user: DashboardUser; o
 interface BlockReport {
   id: string; platform: string; appVersion: string; app: string; message: string; detail: string; note: string
   email: string; uid: string; status: 'open' | 'allowed' | 'correct'; createdAtMs: number | null
+  hasScreen?: boolean
 }
 const REPORT_STATUS: Record<BlockReport['status'], { label: string; cls: string }> = {
   open: { label: 'Open', cls: 'bg-amber-50 text-amber-900' },
   allowed: { label: 'Will allow', cls: 'bg-green-50 text-green-800' },
   correct: { label: 'Block correct', cls: 'bg-slate-100 text-slate-600' },
+}
+
+/** The pixelated screenshot a user chose to attach (Android 1.0.38); fetched only when opened, deleted after 30 days. */
+function ReportScreen({ api, user, id }: { api: AdminApi; user: DashboardUser; id: string }) {
+  const [src, setSrc] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const show = () => api.adminApi<{ screen: string }>(user, { op: 'reportScreen', id })
+    .then((r) => setSrc(`data:image/jpeg;base64,${r.screen}`)).catch((e) => setErr(String((e as Error).message)))
+  if (err) return <p className="mt-3 text-sm text-ink-muted">{err}</p>
+  if (!src) return <div className="mt-3"><Btn tone="outline" onClick={show}>Show pixelated screenshot</Btn></div>
+  return <img src={src} alt="Pixelated screenshot attached to the report" className="mt-3 w-40 rounded-xl" style={{ imageRendering: 'pixelated' }} />
 }
 
 /** Wrong-block reports from the apps' block screens (reportBlock). Allowing a site happens in the next app release. */
@@ -585,6 +597,7 @@ function ReportsTab({ api, user, onOpenUser }: { api: AdminApi; user: DashboardU
             <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-medium', REPORT_STATUS[r.status].cls)}>{REPORT_STATUS[r.status].label}</span>
           </div>
           {r.note && <p className="mt-3 break-words rounded-xl bg-bg px-3 py-2 text-sm text-ink">"{r.note}"</p>}
+          {r.hasScreen && <ReportScreen api={api} user={user} id={r.id} />}
           <p className="mt-3 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
             <span className="inline-flex items-center gap-1.5"><PlatformDot p={r.platform} />{PLATFORM_NAMES[r.platform] ?? r.platform} {r.appVersion}</span>
             <span>·</span><button type="button" className="text-primary hover:underline" onClick={() => onOpenUser(r.uid)}>{r.email || r.uid}</button>

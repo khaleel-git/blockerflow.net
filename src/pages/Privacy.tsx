@@ -273,6 +273,14 @@ export function Privacy() {
         and is emailed to support@blockerflow.net together with your account.
       </p>
       <p className="mt-3 text-ink-muted">
+        For a picture block on Android, the report also shows the picture check's numbers (the app,
+        the body part it saw and its scores, never the picture) and, if you tick Attach a pixelated
+        screenshot, a coarse pixelated copy of the screen at the moment of the block. That copy is
+        made on your phone, so no details can be made out, and it is sent only if you tick it. On
+        the phone it is kept in Blockerflow's own storage for at most an hour, then deleted. On the
+        server only the support team can see it, and it is deleted after 30 days. It is not emailed.
+      </p>
+      <p className="mt-3 text-ink-muted">
         If you are signed out, Blockerflow sends nothing itself. On Android and Mac the report
         opens in your email app, filled in, for you to send or not. On Windows you can copy the same
         text and email it yourself. Contact support in Settings works the same way: on Android it
