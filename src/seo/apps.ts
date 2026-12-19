@@ -7,7 +7,7 @@ const DESCRIPTION =
 /** The same claims as the home page and the privacy policy, nothing more. */
 const FEATURES = [
   'Blocks adult websites from a list of over 1.1 million domains, checked on the device',
-  'Checks the screen for explicit pictures with an image model that runs on the device; pictures are never uploaded or saved',
+  'Checks the screen for explicit pictures with an image model that runs on the device; pictures are not uploaded, unless you add a pixelated screenshot to a report on Android',
   'Blocks Instagram and Facebook Reels, YouTube Shorts and Snapchat Spotlight while messages keep working',
   'Accountability partner: a friend by email, a password, a time delay, a typing challenge or an AI coach before protection comes off',
   'Uninstall protection',
