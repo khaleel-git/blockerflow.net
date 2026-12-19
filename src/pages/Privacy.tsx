@@ -69,7 +69,8 @@ export function Privacy() {
         <li>Your blocklist, allowlist, and settings, stored locally on your device</li>
       </ul>
       <p className="mt-3 text-ink-muted">
-        Your browsing history is not uploaded. Blockerflow has no crash reporter. The Android app
+        Your browsing history is not uploaded. Blockerflow has no crash reporter; if you are signed
+        in, the Android app tells us why its protection stopped (see Cloud settings sync below). The Android app
         counts how many people use it with Google Analytics for Firebase (see Usage statistics
         below); that never includes sites, searches, apps, pictures or what was blocked.
       </p>
@@ -294,6 +295,11 @@ export function Privacy() {
         Mac with the app version, and on Windows it shows the support address and a Copy button
         that adds the app version, PC model and Windows version for you to paste.
       </p>
+      <p className="mt-3 text-ink-muted">
+        When you email support, your message is kept in Blockerflow&apos;s support inbox, and its text
+        is sent to Google&apos;s Gemini API to draft a reply, which the developer can check and change
+        before it is sent.
+      </p>
 
       <h3 className="mt-6 font-display text-lg font-semibold text-ink">AI Coach</h3>
       <p className="mt-3 text-ink-muted">
@@ -314,6 +320,15 @@ export function Privacy() {
         Amazon SES. The server keeps only a salted hash of the PIN until it is used or expires
         after 10 minutes, plus a daily count of emails sent per account to prevent abuse. The
         sites you visit are never included.
+      </p>
+      <p className="mt-3 text-ink-muted">
+        Your partner first confirms their address with a code; the server keeps a hash of the
+        confirmed address. The emails name you by your first name and say which protection you want
+        to switch off. Your partner also gets an email when you choose the Time Delay because they
+        did not answer, when protection or uninstall protection on your phone has been off for more
+        than 30 minutes, when the phone ran without protection after a restart, and when your
+        Android phone has not checked in for 2 days, with the date it was last seen. These emails
+        never say which site, app or search was blocked.
       </p>
 
       <h3 className="mt-6 font-display text-lg font-semibold text-ink">Cloud settings sync</h3>
@@ -397,8 +412,8 @@ export function Privacy() {
             <td className="py-2 pr-4">Internet</td>
             <td className="py-2">
               Block list downloads, usage statistics, wrong block reports you choose to send, and
-              the optional AI Coach, Accountability Partner and cloud sync. Never used to upload
-              browsing data
+              the optional AI Coach, Accountability Partner and cloud sync. Never used to upload your
+              browsing history
             </td>
           </tr>
           <tr className="border-b border-outline">
@@ -407,15 +422,50 @@ export function Privacy() {
           </tr>
           <tr className="border-b border-outline">
             <td className="py-2 pr-4">Foreground Service</td>
-            <td className="py-2">Keeps the blocker running</td>
+            <td className="py-2">Keeps the blocker running, with a notification you can see</td>
           </tr>
           <tr className="border-b border-outline">
             <td className="py-2 pr-4">Notifications</td>
             <td className="py-2">Status notifications</td>
           </tr>
-          <tr>
+          <tr className="border-b border-outline">
             <td className="py-2 pr-4">Query All Packages</td>
-            <td className="py-2">Lists installed apps so you can choose which to block</td>
+            <td className="py-2">
+              Lists installed apps so you can choose which to block, and finds newly installed apps and
+              browsers to block
+            </td>
+          </tr>
+          <tr className="border-b border-outline">
+            <td className="py-2 pr-4">Ignore battery optimizations</td>
+            <td className="py-2">
+              Opens the Android question that stops the phone from closing the blocker
+            </td>
+          </tr>
+          <tr className="border-b border-outline">
+            <td className="py-2 pr-4">Run at startup</td>
+            <td className="py-2">
+              Checks after a restart that protection is on again
+            </td>
+          </tr>
+          <tr className="border-b border-outline">
+            <td className="py-2 pr-4">Request delete packages</td>
+            <td className="py-2">
+              Opens Android's own uninstall window when you choose Uninstall in Settings
+            </td>
+          </tr>
+          <tr className="border-b border-outline">
+            <td className="py-2 pr-4">Network state, wake lock and data sync service</td>
+            <td className="py-2">
+              See whether there is a connection and finish downloads (block lists, the picture check&apos;s
+              model from Google Play) and uploads in the background
+            </td>
+          </tr>
+          <tr>
+            <td className="py-2 pr-4">Added by Google and Android libraries</td>
+            <td className="py-2">
+              Install referrer (Google Analytics), Google services settings (Google sign-in protection),
+              and fingerprint and biometrics, which Blockerflow itself does not use
+            </td>
           </tr>
         </tbody>
       </table>
@@ -460,8 +510,8 @@ export function Privacy() {
       <h3 className="mt-6 font-display text-lg font-semibold text-ink">Support access</h3>
       <p className="mt-3 text-ink-muted">
         To help you when you contact support, the Blockerflow developer can see your account's
-        email, devices, their settings and block counts, and the store statistics for all users
-        (totals only). Settings are changed only when you ask for it by email; every change is
+        email, devices, their settings, block counts and why protection stopped, and the store
+        statistics for all users (totals only). Settings are changed only when you ask for it by email; every change is
         logged, you receive an email listing what was changed, and the app tells you too. An
         account that abuses the service can be blocked from signing in; its devices keep
         protecting with the settings they have.

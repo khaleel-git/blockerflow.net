@@ -47,6 +47,21 @@ describe('Privacy', () => {
     expect(screen.getByText(/newly installed apps that were blocked automatically/)).toBeInTheDocument()
   })
 
+  // The permissions in the merged manifest of Android 1.0.38 (68).
+  it('names every Android permission and the emails a partner gets', () => {
+    render(
+      <MemoryRouter>
+        <Privacy />
+      </MemoryRouter>,
+    )
+    for (const name of ['Accessibility Service', 'Internet', 'Device Admin', 'Foreground Service', 'Notifications', 'Query All Packages',
+      'Ignore battery optimizations', 'Run at startup', 'Request delete packages', 'Network state, wake lock and data sync service',
+      'Added by Google and Android libraries'])
+      expect(screen.getByRole('cell', { name })).toBeInTheDocument()
+    expect(screen.getByText(/has not checked in for 2 days/)).toBeInTheDocument()
+    expect(screen.getByText(/Gemini API to draft a reply/)).toBeInTheDocument()
+  })
+
   it('sets the document title', () => {
     render(
       <MemoryRouter>
