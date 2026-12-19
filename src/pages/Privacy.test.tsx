@@ -32,6 +32,21 @@ describe('Privacy', () => {
     expect(screen.queryByText(/country your device connects from/i)).not.toBeInTheDocument()
   })
 
+  // Matches Android 1.0.38 (68): Google compares this page with the Data safety form.
+  it('says what happens to the pixelated screenshot and the stop records', () => {
+    render(
+      <MemoryRouter>
+        <Privacy />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText(/never sent anywhere/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/for at most an hour, then deleted/)).not.toBeInTheDocument()
+    expect(screen.getByText(/one coarse pixelated copy of that screen is also kept on your phone/)).toBeInTheDocument()
+    expect(screen.getByText(/is replaced at the next picture block/)).toBeInTheDocument()
+    expect(screen.getByText(/Why protection stopped/)).toBeInTheDocument()
+    expect(screen.getByText(/newly installed apps that were blocked automatically/)).toBeInTheDocument()
+  })
+
   it('sets the document title', () => {
     render(
       <MemoryRouter>

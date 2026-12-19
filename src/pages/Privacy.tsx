@@ -6,7 +6,7 @@ export function Privacy() {
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 [overflow-wrap:anywhere]">
       <h1 className="font-display text-3xl font-bold text-ink">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-ink-muted">Last updated: 5 November 2026</p>
+      <p className="mt-2 text-sm text-ink-muted">Last updated: 19 December 2026</p>
 
       <p className="mt-8 text-ink-muted">
         This policy describes what Blockerflow reads, what stays on your device, and what leaves
@@ -82,7 +82,7 @@ export function Privacy() {
       </p>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-muted">
         <li>
-          <strong className="text-ink">Android:</strong> only while Block adult content is on and
+          <strong className="text-ink">Android:</strong> only while Block explicit pictures is on and
           after you accept the disclosure that covers it, on Android 11 or newer. The screen is
           captured through the Accessibility Service every few seconds while you use an app, and
           checked in a separate process of the app.
@@ -104,8 +104,11 @@ export function Privacy() {
         </li>
       </ul>
       <p className="mt-3 text-ink-muted">
-        Pictures stay in memory only for that check. They are never written to disk, never logged
-        and never sent anywhere. Only scores come back to the app. The program that runs the model
+        Pictures stay in memory only for that check, and then they are discarded. They are not
+        logged, and apart from the one exception below they are not saved or sent. On Windows and
+        Mac only scores come back to the app. On Android, when a picture is blocked, one coarse
+        pixelated copy of that screen is also kept on your phone, so that you can add it to a wrong
+        block report. It is sent only if you tick it there; see Wrong block reports below. The program that runs the model
         has no network code; its source is public at{' '}
         <a
           href="https://github.com/khaleel-git/blockerflow-vision"
@@ -277,7 +280,10 @@ export function Privacy() {
         the body part it saw and its scores, never the picture) and, if you tick Attach a pixelated
         screenshot, a coarse pixelated copy of the screen at the moment of the block. That copy is
         made on your phone, so no details can be made out, and it is sent only if you tick it. On
-        the phone it is kept in Blockerflow's own storage for at most an hour, then deleted. On the
+        the phone only the newest copy is kept, in Blockerflow's own storage. It is deleted once it
+        is sent, is replaced at the next picture block, and can be added to a report only within an
+        hour of the block. If you move to a new phone with
+        Android's phone to phone transfer, it may be copied there with the app's other data. On the
         server only the support team can see it, and it is deleted after 30 days. It is not emailed.
       </p>
       <p className="mt-3 text-ink-muted">
@@ -324,7 +330,8 @@ export function Privacy() {
         <li>
           <strong className="text-ink">One record per device:</strong> each phone or computer you
           sign in on has its own record with its settings (blocking switches, blocklist and
-          allowlist entries, blocked apps, your accountability partner mode and email, if you've
+          allowlist entries, the apps you blocked, newly installed apps that were blocked
+          automatically, browsers you allowed, your accountability partner mode and email, if you've
           set one), the platform (Android, Mac or Windows), the device model (for example "Pixel 8"
           or "MacBook Air"), the system and app version, and when it was first and last seen. A
           random ID identifies the record; no device name, computer name, phone number or
@@ -337,6 +344,13 @@ export function Privacy() {
           Focus Mode). Never which site, app or search was blocked and never the time. Each day's
           counts are deleted automatically after 30 days. They are shown only to you, on the
           dashboard.
+        </li>
+        <li>
+          <strong className="text-ink">Why protection stopped (Android 11 or newer):</strong> the
+          last 10 times Android ended Blockerflow's protection process: the time, Android's reason
+          and short description, how important Android rated the process and how much memory it
+          used. It helps us find out why blocking stops on some phones. It never includes sites,
+          searches or what was on your screen.
         </li>
       </ul>
       <p className="mt-3 text-ink-muted">
