@@ -135,6 +135,7 @@ export function Article() {
                   ))}
                 </ol>
               )}
+              {section.download && <DownloadButton download={section.download} className="mt-6" />}
               {section.notice && <Notice notice={section.notice} className="mt-6" />}
             </section>
           ))}

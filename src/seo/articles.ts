@@ -1,5 +1,5 @@
 import type { VideoKey } from './videos'
-import { MAC_DOWNLOAD_URL } from './site'
+import { MAC_DOWNLOAD_URL, MAC_UNINSTALLER_URL, MAC_UNINSTALL_COMMAND } from './site'
 import { WINDOWS_UNINSTALL_ARTICLE } from './articleWindowsUninstall'
 import { WINDOWS_HARDENING_ARTICLE } from './articleWindowsHardening'
 
@@ -17,6 +17,8 @@ export interface ArticleSection {
   notice?: ArticleNotice
   paragraphs: string[]
   steps?: string[]
+  /** A file that belongs to this section only. */
+  download?: Article['download']
 }
 
 /**
@@ -1345,19 +1347,19 @@ export const ARTICLES: Article[] = [
         heading: 'Quitting, and if the internet stops',
         paragraphs: [
           'Blockerflow filters by being your Mac\'s web proxy: every page goes through it. When you quit Blockerflow it switches the proxy setting off again, so your internet keeps working, unfiltered, until you open Blockerflow again. For a few seconds while it quits or starts, pages may not load.',
-          'Do not drag Blockerflow to the Trash while it is running. macOS does not let an app tidy up when it is deleted, so the proxy setting stays on and points to a filter that is no longer there: no page loads in any browser. Use Uninstall App in Settings instead, which switches the proxy off first.',
+          'Do not drag Blockerflow to the Trash while it is running. macOS does not let an app tidy up when it is deleted, so the proxy setting stays on and points to a filter that is no longer there: no page loads in any browser. Use the uninstaller instead (see Uninstall Blockerflow below), which switches the proxy off first.',
         ],
         notice: {
           title: 'No internet after deleting Blockerflow?',
           body: 'Open System Settings, Wi-Fi (or Network), Details next to your network, Proxies, and turn off Web proxy (HTTP) and Secure web proxy (HTTPS). Or open Terminal and run:',
           command: 'networksetup -setwebproxystate Wi-Fi off; networksetup -setsecurewebproxystate Wi-Fi off',
-          after: 'If you use Ethernet, run it again with Ethernet in place of Wi-Fi. Reinstalling Blockerflow also brings the internet back.',
+          after: 'If you use Ethernet, run it again with Ethernet in place of Wi-Fi. If one app still has no internet, quit it and open it again: it may remember the old proxy. The uninstaller below also does all of this for you.',
         },
       },
       {
-        heading: 'Update or uninstall',
+        heading: 'Update',
         paragraphs: [
-          'Uninstall Protection locks the app so it cannot be replaced or deleted. Turn it off in Settings first. Your accountability partner may ask you to confirm.',
+          'Uninstall Protection locks the app so it cannot be replaced. Turn it off in Settings first. Your accountability partner may ask you to confirm.',
           'Version 1.2.9 fixes a startup problem on macOS 14 and older: version 1.2.8 did not open there at all. If Blockerflow did nothing when you opened it, download it again.',
           'Version 1.2.8 turns Block image & video search into Force SafeSearch: image and video searches on Google, Bing and DuckDuckGo open with SafeSearch on instead of being blocked, so searches like recipes or Bible verses work while explicit results stay hidden. Image and video search on Yahoo and Yandex is still blocked. It also counts porn studio and site names as strong signs of adult content, and comes with a security update.',
           'Version 1.2.7 makes every block screen say what was blocked, why and which rule did it, and adds Wrongly blocked? Report it to the full screen block. The website Blocklist now takes only websites, such as example.com or example.com/page: an entry matches anywhere in an address, so a single word such as test also blocked pages like business.facebook.com/latest. A word saved before now blocks nothing and is marked in the list so you can remove it.',
@@ -1366,8 +1368,32 @@ export const ARTICLES: Article[] = [
         steps: [
           'To update, quit Blockerflow from the menu bar icon, open the new .dmg and drag the app over the old one.',
           'After an update, macOS may ask for Screen Recording again for Block adult images. If it will not turn on, use the command in the box in the Block adult images section above.',
-          'To uninstall, use Uninstall App in Settings. It removes the app, its settings and its background helpers. You can also delete the Blockerflow CA certificate in Keychain Access.',
         ],
+      },
+      {
+        heading: 'Uninstall Blockerflow',
+        paragraphs: [
+          'The uninstaller removes everything Blockerflow changed on your Mac: the app, its background services, the proxy setting, the Blockerflow CA certificate, its lines in the hosts file, your sign in and your settings. It works for every version, and also when you already deleted the app and something is left behind. A proxy that belongs to another program is not touched.',
+          'It does not get around your partner. While Uninstall Protection is on it changes nothing and sends you to the app.',
+          'Uninstall App in Settings also removes the app, but in version 1.2.9 and older it leaves the certificate and one background service behind. Run the uninstaller afterwards to clear them.',
+        ],
+        steps: [
+          'If Uninstall Protection is on, open Blockerflow and turn it off in Settings. Your accountability partner may ask you to confirm.',
+          'Download the uninstaller and open the .zip, then right click Uninstall Blockerflow and choose Open. If macOS refuses, open System Settings, Privacy & Security, and choose Open Anyway.',
+          'Choose Remove Everything, or Keep Settings if you plan to install Blockerflow again. macOS may ask for your password.',
+          'If an app that was open has no internet afterwards, quit it and open it again.',
+        ],
+        download: {
+          label: 'Download the uninstaller',
+          href: MAC_UNINSTALLER_URL,
+          note: 'Less than 1 MB, for Apple silicon and Intel.',
+        },
+        notice: {
+          title: 'Rather use Terminal?',
+          body: 'This does the same without the macOS warning. It asks before it removes anything:',
+          command: MAC_UNINSTALL_COMMAND,
+          after: 'Type y and press Return to go on.',
+        },
       },
     ],
     faq: [
@@ -1389,7 +1415,7 @@ export const ARTICLES: Article[] = [
       {
         question: 'Can I just delete the app to remove it?',
         answer:
-          'Use Uninstall App in Settings instead. Deleting the app while it runs leaves the Mac pointing at a filter that is gone, and no page loads until you turn the proxy off (see Quitting, and if the internet stops). With Uninstall Protection on the app cannot be deleted at all: turn it off in Settings first.',
+          'Use the uninstaller instead (see Uninstall Blockerflow above). Deleting the app while it runs leaves the Mac pointing at a filter that is gone, and no page loads until you turn the proxy off (see Quitting, and if the internet stops). With Uninstall Protection on the app cannot be deleted at all: turn it off in Settings first.',
       },
     ],
     support: true,

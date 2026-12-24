@@ -10,7 +10,7 @@ Blocks adult content and distracting social video feeds on Android and Mac, back
 accountability system.
 
 [![Google Play](https://img.shields.io/badge/Google%20Play-Get%20Blockerflow-3DDC84?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=eu.khaleel.blockerflow)
-[![Download for Mac](https://img.shields.io/badge/Mac-Download%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.3/Blockerflow-mac-1.2.3.dmg)
+[![Download for Mac](https://img.shields.io/badge/Mac-Download%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9/Blockerflow-mac-1.2.9.dmg)
 
 **[blockerflow.net](https://blockerflow.net)**
 
@@ -18,7 +18,7 @@ accountability system.
 
 ## Blockerflow for Mac
 
-**[Download Blockerflow-mac-1.2.3.dmg](https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.3/Blockerflow-mac-1.2.3.dmg)**
+**[Download Blockerflow-mac-1.2.9.dmg](https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9/Blockerflow-mac-1.2.9.dmg)**
 (macOS 12 or later, Apple silicon and Intel) · [Full install guide](https://blockerflow.net/guides/how-to-install-blockerflow-on-mac/)
 
 1. Open the `.dmg` and drag **Blockerflow** onto **Applications**.
@@ -38,7 +38,12 @@ Orion and Yandex. Tor Browser, Maxthon and Arc are not supported.
 
 **Support:** help me get an Apple Developer ID (€99 a year) to sign Blockerflow for macOS and iOS, so it opens without warnings: [Donate via PayPal](https://www.paypal.com/paypalme/Khaleeleu).
 
-**Uninstall:** turn off Uninstall Protection in Settings, then use **Uninstall App**.
+**Uninstall:** turn off Uninstall Protection in Settings, then run this in Terminal (it asks first), or use
+[Uninstall-Blockerflow.zip](https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9/Uninstall-Blockerflow.zip):
+
+```
+bash -c "$(curl -fsSL https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9/uninstall-blockerflow.sh)"
+```
 
 The release page also lists "Source code" files. Those are this website, not the Mac app. The Mac app source
 is not published: request it at [support@blockerflow.net](mailto:support@blockerflow.net).
