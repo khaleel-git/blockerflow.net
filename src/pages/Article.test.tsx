@@ -101,7 +101,7 @@ describe('guide articles', () => {
     expect(screen.getByRole('heading', { name: 'Quitting, and if the internet stops' })).toBeInTheDocument()
     const net = screen.getAllByRole('note').filter((n) => n.textContent?.includes('networksetup -setwebproxystate Wi-Fi off'))
     expect(net).toHaveLength(1)
-    expect(document.body.textContent).toContain('Version 1.5.0, 93 MB')
+    expect(document.body.textContent).toContain('Version 1.5.1, 93 MB')
   })
 
   it('shows the command that allows the Mac uninstaller when macOS does not open it', () => {

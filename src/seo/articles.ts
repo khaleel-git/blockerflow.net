@@ -1280,7 +1280,7 @@ export const ARTICLES: Article[] = [
     download: {
       label: 'Download Blockerflow for Mac',
       href: MAC_DOWNLOAD_URL,
-      note: 'Version 1.5.0, 93 MB, macOS 12.3 or later (14 or later for the image check), Apple silicon and Intel.',
+      note: 'Version 1.5.1, 93 MB, macOS 12.3 or later (14 or later for the image check), Apple silicon and Intel.',
     },
     sections: [
       {
@@ -1360,6 +1360,8 @@ export const ARTICLES: Article[] = [
         heading: 'Update',
         paragraphs: [
           'Uninstall Protection locks the app so it cannot be replaced. Turn it off in Settings first. Your accountability partner may ask you to confirm.',
+          'Version 1.5.1 makes Minimal home the home of your Mac: its page comes back when you quit or hide an app, close its last window or click the desktop. You can try it first from a card on the first page. It also fixes pages of your own Mac (127.0.0.1) being covered, which could stop you from signing in to an app.',
+          'If macOS says Blockerflow is locked or can\'t be replaced when you update: version 1.5.0 and older could stay locked after Uninstall Protection was turned off. Open Blockerflow, turn Uninstall Protection on and off again, quit, and drag the new app over the old one once more. Version 1.5.1 fixes this.',
           'Version 1.5.0 brings the block lists up to date again: versions 1.2.9 and older stopped getting new lists on 12 December 2026, so please update. It adds a Focus tab with a day planner, only allowed apps and websites, your calendar and My hours, a calm start page called Minimal home, a Progress tab with your streak and screen time, short locks after adult content, a Password partner and a longer Time Delay, a better picture check and a new look.',
           'The planner, your hours, your streak, your screen time and Minimal home stay on this Mac. They are not uploaded, also when you are signed in.',
           'Good to know in version 1.5.0: Blockerflow cannot read the tabs of Firefox, so there it can allow or block only whole websites. An app that is covered during a focus block can go on playing sound.',
