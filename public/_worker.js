@@ -37,6 +37,12 @@ export default {
       return Response.redirect(`${url.origin}/admin/?tab=docs`, 302)
     }
 
-    return env.ASSETS.fetch(request)
+    // No other site may show these pages inside its own (tricked clicks on the dashboard), and only over HTTPS.
+    const page = await env.ASSETS.fetch(request)
+    const res = new Response(page.body, page)
+    res.headers.set('X-Frame-Options', 'DENY')
+    res.headers.set('Strict-Transport-Security', 'max-age=31536000')
+    res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    return res
   },
 }
