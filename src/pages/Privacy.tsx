@@ -6,7 +6,7 @@ export function Privacy() {
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 [overflow-wrap:anywhere]">
       <h1 className="font-display text-3xl font-bold text-ink">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-ink-muted">Last updated: 19 December 2026</p>
+      <p className="mt-2 text-sm text-ink-muted">Last updated: 25 December 2026</p>
 
       <p className="mt-8 text-ink-muted">
         This policy describes what Blockerflow reads, what stays on your device, and what leaves
