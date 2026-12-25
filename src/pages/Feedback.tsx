@@ -43,9 +43,12 @@ const STATUS_CHIP: Record<string, string> = {
   rejected: 'bg-slate-100 text-slate-500',
 }
 
-type Filter = 'all' | 'bug' | 'idea' | 'done'
-type Sort = 'top' | 'hot' | 'new'
+type Tab = 'live' | 'closed'
+type Sort = 'top' | 'new'
 type Stage = 'open' | 'planned' | 'building' | 'done'
+
+/** Shipped and declined posts are finished: they live in the archive tab, away from the open ones. */
+const tabOf = (p: Post): Tab => (p.status === 'done' || p.status === 'declined' ? 'closed' : 'live')
 
 const reducedMotion = () => typeof window === 'undefined' || typeof window.matchMedia !== 'function'
   || window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -97,9 +100,6 @@ const Skel = ({ className = '', w }: { className?: string; w?: number }) =>
 
 const CARD = 'rounded-[28px] bg-surface shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_40px_-12px_rgba(15,23,42,.10)]'
 
-/** "Hot": votes, cooled by age, so new posts that people are voting for rise. */
-const heat = (p: Post, now = Date.now()) => (p.votes + 1) / Math.pow(Math.max(0, (now - (p.createdAt ?? now)) / DAY) + 2, 0.8)
-
 const STAGES: { key: Stage; name: string; hint: string; color: string }[] = [
   { key: 'open', name: 'Asked', hint: 'Waiting for votes', color: '#94A3B8' },
   { key: 'planned', name: 'Planned', hint: 'On the list', color: '#0EA5E9' },
@@ -124,13 +124,15 @@ function StatusTrack({ post }: { post: Post }) {
   )
 }
 
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+/** One row of filter chips; each shows how many posts it would leave. */
+function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; text: string; count: number }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-xl bg-slate-200/60 p-[3px]">
-      {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-          className={cx('rounded-[9px] px-3 py-1.5 text-sm', value === v ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}>
-          {text}
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <span aria-hidden="true" className="w-10 text-[13px] text-ink-muted">{label}</span>
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
+          className={cx('rounded-full px-2.5 py-1.5 text-[13px] ring-1 sm:px-3', value === o.value ? 'bg-primary-bg font-semibold text-primary ring-primary/40' : 'bg-surface text-ink ring-outline hover:bg-slate-50')}>
+          {o.text} <span className="tabular-nums opacity-80">{o.count}</span>
         </button>
       ))}
     </div>
@@ -653,9 +655,10 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
   const [board, setBoard] = useState<Board | null>(() => (client === liveClient ? cachedBoard() : null))
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [user, setUser] = useState<BoardUser | null | undefined>(undefined)
-  const [filter, setFilter] = useState<Filter>('all')
+  const [tab, setTab] = useState<Tab>('live')
+  const [kind, setKind] = useState<Kind | 'all'>('all')
   const [sort, setSort] = useState<Sort>('top')
-  const [stage, setStage] = useState<Stage | null>(null)
+  const [stage, setStage] = useState<Exclude<Stage, 'done'> | 'all'>('all')
   const [device, setDevice] = useState<Platform | 'all'>('all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -689,6 +692,14 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
     return () => { off = true }
   }, [client, user])
 
+  const allPosts = useMemo(() => (board ? [...(board.mine?.posts ?? []), ...board.posts] : []), [board])
+  const clearFilters = () => {
+    setKind('all')
+    setStage('all')
+    setDevice('all')
+    setQuery('')
+  }
+
   // A shared link (#post-<id>) opens that post once the board has loaded.
   useEffect(() => {
     if (!board) return
@@ -699,10 +710,9 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
 
   const open = (id: string) => {
     setOpenId(id)
-    setFilter('all')
-    setStage(null)
-    setDevice('all')
-    setQuery('')
+    const target = allPosts.find((p) => p.id === id)
+    if (target) setTab(tabOf(target))
+    clearFilters()
     setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
 
@@ -710,28 +720,37 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
     await client.signIn()
   }
 
-  const allPosts = useMemo(() => (board ? [...(board.mine?.posts ?? []), ...board.posts] : []), [board])
   const allComments = useMemo(() => (board ? [...board.comments, ...(board.mine?.comments ?? [])] : []), [board])
 
-  const shown = useMemo(() => {
+  /** Whether a post passes every filter; [skip] leaves one out, so its own chips can count their options. */
+  const matches = (p: Post, skip?: 'kind' | 'stage') => {
     const q = query.trim().toLowerCase()
-    return allPosts
-      .filter((p) => (filter === 'all' ? true : filter === 'done' ? p.status === 'done' : p.kind === filter))
-      .filter((p) => !stage || p.status === stage)
-      .filter((p) => device === 'all' || p.platforms.includes(device))
-      .filter((p) => !q || `${p.title} ${p.body}`.toLowerCase().includes(q))
-      .sort((a, b) => {
-        const mineFirst = Number(b.status === 'pending') - Number(a.status === 'pending')
-        if (mineFirst) return mineFirst
-        if (sort === 'hot') return heat(b) - heat(a)
-        return sort === 'top' ? b.votes - a.votes || (b.createdAt ?? 0) - (a.createdAt ?? 0) : (b.createdAt ?? 0) - (a.createdAt ?? 0)
-      })
-  }, [allPosts, filter, query, sort, stage, device])
+    return tabOf(p) === tab
+      && (skip === 'kind' || kind === 'all' || p.kind === kind)
+      && (skip === 'stage' || stage === 'all' || p.status === stage)
+      && (device === 'all' || p.platforms.includes(device))
+      && (!q || `${p.title} ${p.body}`.toLowerCase().includes(q))
+  }
+  const shown = allPosts.filter((p) => matches(p)).sort((a, b) => {
+    const mineFirst = Number(b.status === 'pending') - Number(a.status === 'pending')
+    if (mineFirst) return mineFirst
+    const newest = (b.createdAt ?? 0) - (a.createdAt ?? 0)
+    return sort === 'top' ? b.votes - a.votes || newest : newest
+  })
+  const kindPosts = allPosts.filter((p) => matches(p, 'kind'))
+  const stagePosts = allPosts.filter((p) => matches(p, 'stage'))
+  const filtered = kind !== 'all' || stage !== 'all' || device !== 'all' || query !== ''
 
+  const pickTab = (t: Tab) => {
+    setTab(t)
+    setStage('all')
+  }
   const pickStage = (st: Stage | null) => {
-    setStage(st)
-    if (st) setFilter('all')
-    if (st) setTimeout(() => document.getElementById('board-list')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0)
+    clearFilters()
+    setTab(st === 'done' ? 'closed' : 'live')
+    if (!st) return
+    if (st !== 'done') setStage(st)
+    setTimeout(() => document.getElementById('board-list')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0)
   }
 
   const own = useMemo(() => new Set(board?.mine?.own ?? []), [board])
@@ -815,40 +834,63 @@ export function Feedback({ client = liveClient }: { client?: FeedbackClient }) {
       </section>
 
       {board && <div className="mt-8"><JustShipped posts={board.posts} onOpen={open} onAll={() => pickStage('done')} /></div>}
-      <div className="mt-6">{board ? <Pipeline posts={board.posts} stage={stage} onStage={pickStage} onOpen={open} /> : !loadErr && <PipelineSkeleton />}</div>
+      <div className="mt-6">{board ? <Pipeline posts={board.posts} stage={tab === 'closed' ? 'done' : stage === 'all' ? null : stage} onStage={pickStage} onOpen={open} /> : !loadErr && <PipelineSkeleton />}</div>
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_330px]">
         <div id="board-list" className="min-w-0 scroll-mt-24">
-          <div className="mb-3.5 flex flex-wrap items-center gap-2">
-            <Segmented label="Show" value={filter} onChange={setFilter} options={[['all', 'All'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['done', 'Shipped']]} />
-            <label className="min-w-[140px] flex-1">
-              <span className="sr-only">Search posts</span>
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts"
-                className="w-full rounded-xl bg-surface px-3.5 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40" />
-            </label>
-            <label>
-              <span className="sr-only">Device</span>
-              <select value={device} onChange={(e) => setDevice(e.target.value as Platform | 'all')}
-                className="rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40">
-                <option value="all">All devices</option>
-                <option value="android">Android</option>
-                <option value="mac">Mac</option>
-                <option value="windows">Windows</option>
-              </select>
-            </label>
-            <Segmented label="Sort" value={sort} onChange={setSort} options={[['top', 'Top'], ['hot', 'Hot'], ['new', 'New']]} />
+          <div className="mb-3.5 space-y-3">
+            <div role="group" aria-label="Show" className="grid grid-cols-2 gap-2">
+              {([['live', 'Not shipped yet'], ['closed', 'Shipped (closed)']] as const).map(([t, text]) => (
+                <button key={t} type="button" aria-pressed={tab === t} onClick={() => pickTab(t)}
+                  className={cx('flex items-center gap-2 rounded-2xl px-3 py-3 text-left text-sm font-semibold ring-1 sm:px-4', tab === t ? 'bg-primary-bg text-primary ring-primary/40' : 'bg-surface text-ink ring-outline hover:bg-slate-50')}>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="hidden shrink-0 sm:block">
+                    <path d={t === 'live' ? 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2M16 4.1l.01 0M19.9 8l.01 0' : 'M3 4h18v4H3zM5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4'} />
+                  </svg>
+                  <span>{text}</span> <span className="tabular-nums">{allPosts.filter((p) => tabOf(p) === t).length}</span>
+                </button>
+              ))}
+            </div>
+            <Chips label="Type" value={kind} onChange={setKind} options={([['all', 'All'], ['idea', 'Ideas'], ['bug', 'Bugs']] as const)
+              .map(([value, text]) => ({ value, text, count: kindPosts.filter((p) => value === 'all' || p.kind === value).length }))} />
+            {tab === 'live' && (
+              <Chips label="Stage" value={stage} onChange={setStage} options={([['all', 'All'], ['open', 'Asked'], ['planned', 'Planned'], ['building', 'Building']] as const)
+                .map(([value, text]) => ({ value, text, count: stagePosts.filter((p) => value === 'all' || p.status === value).length }))} />
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="w-full sm:w-auto sm:min-w-[160px] sm:flex-1">
+                <span className="sr-only">Search posts</span>
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts"
+                  className="w-full rounded-xl bg-surface px-3.5 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40" />
+              </label>
+              <label>
+                <span className="sr-only">Device</span>
+                <select value={device} onChange={(e) => setDevice(e.target.value as Platform | 'all')}
+                  className="rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40">
+                  <option value="all">All devices</option>
+                  {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_NAMES[p]}</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Sort</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}
+                  className="rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-outline outline-none focus:ring-2 focus:ring-primary/40">
+                  <option value="top">Most votes</option>
+                  <option value="new">Newest</option>
+                </select>
+              </label>
+            </div>
+            {board && (
+              <p className="flex min-h-6 items-center gap-2 text-[13px] text-ink-muted">
+                <span aria-live="polite" aria-atomic="true">{shown.length} {shown.length === 1 ? 'post' : 'posts'}</span>
+                {filtered && <button type="button" onClick={clearFilters} className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-semibold text-ink hover:bg-slate-300/70">Clear filters</button>}
+              </p>
+            )}
           </div>
-          {stage && (
-            <p className="mb-3 flex items-center gap-2 text-sm text-ink-muted">
-              Showing {STAGES.find((x) => x.key === stage)!.name.toLowerCase()} posts
-              <button type="button" onClick={() => setStage(null)} className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-semibold text-ink hover:bg-slate-300/70">Show all</button>
-            </p>
-          )}
           {loadErr && !board && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not load the board: {loadErr}</p>}
           {!board && !loadErr && <><span className="sr-only">Loading the board…</span><ListSkeleton /></>}
           {board && shown.length === 0 && (
             <p className="rounded-[22px] bg-surface p-8 text-center text-ink-muted">
-              {query || filter !== 'all' ? 'Nothing matches.' : 'No posts yet. Be the first.'}
+              {filtered ? 'No posts match these filters.' : allPosts.length === 0 ? 'No posts yet. Be the first.' : 'Nothing here right now.'}
             </p>
           )}
           <div className="space-y-3">

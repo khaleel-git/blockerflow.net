@@ -38,6 +38,9 @@ function fake(signedIn: boolean, reply: (b: Record<string, unknown>) => unknown 
   return { client, call }
 }
 
+// jsdom has no scrolling.
+Element.prototype.scrollIntoView = vi.fn()
+
 const renderPage = (client: FeedbackClient) => render(<MemoryRouter><Feedback client={client} /></MemoryRouter>)
 
 describe('Feedback page', () => {
@@ -58,7 +61,7 @@ describe('Feedback page', () => {
     renderPage(client)
     await screen.findAllByRole('article')
     expect(screen.getAllByRole('article')[0]).toHaveAccessibleName('Blockerflow for iPhone')
-    fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Bugs' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Type' })).getByRole('button', { name: /^Bugs/ }))
     expect(screen.getAllByRole('article')).toHaveLength(1)
   })
 
@@ -126,6 +129,65 @@ describe('Feedback page', () => {
     expect(m.noindex).toBeFalsy()
     expect(m.title.length).toBeLessThanOrEqual(65)
     expect(m.description.length).toBeLessThanOrEqual(160)
+  })
+})
+
+describe('Board filters', () => {
+  const titles = () => screen.queryAllByRole('article').map((a) => a.getAttribute('aria-label'))
+  const press = (group: string, name: RegExp) => fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }))
+
+  it('opens on posts that are not shipped and keeps shipped ones in the archive tab', async () => {
+    renderPage(fake(false).client)
+    await screen.findAllByRole('article')
+    expect(titles()).toEqual(['Blockerflow for iPhone', 'Accessibility service turns off overnight'])
+    const show = screen.getByRole('group', { name: 'Show' })
+    expect(within(show).getByRole('button', { name: /Not shipped yet 2/ })).toHaveAttribute('aria-pressed', 'true')
+    press('Show', /Shipped \(closed\) 1/)
+    expect(titles()).toEqual(['Pause for a UPI payment'])
+    expect(screen.queryByRole('group', { name: 'Stage' })).toBeNull()
+  })
+
+  it('combines type, stage and device, with counts that follow the other filters', async () => {
+    renderPage(fake(false).client)
+    await screen.findAllByRole('article')
+    press('Type', /^Ideas 1$/)
+    expect(titles()).toEqual(['Blockerflow for iPhone'])
+    press('Stage', /^Building 0$/)
+    expect(titles()).toEqual([])
+    expect(screen.getByText('No posts match these filters.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(titles()).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Device'), { target: { value: 'iphone' } })
+    expect(titles()).toEqual(['Blockerflow for iPhone'])
+    press('Type', /^Bugs 0$/)
+    expect(titles()).toEqual([])
+  })
+
+  it('goes to the archive from the roadmap and when a shipped post is opened', async () => {
+    renderPage(fake(false).client)
+    await screen.findAllByRole('article')
+    const road = screen.getByRole('region', { name: 'Roadmap' })
+    fireEvent.click(within(road).getByRole('button', { name: /Shipped/ }))
+    expect(titles()).toEqual(['Pause for a UPI payment'])
+    fireEvent.click(within(road).getByRole('button', { name: /Planned/ }))
+    expect(titles()).toEqual(['Blockerflow for iPhone'])
+    fireEvent.click(within(road).getByRole('button', { name: /^Open: Pause for a UPI payment/ }))
+    expect(titles()).toEqual(['Pause for a UPI payment'])
+  })
+
+  it('archives declined posts and keeps my waiting post in the open tab', async () => {
+    const { client, call } = fake(true)
+    call.mockImplementation(async () => ({
+      ...structuredClone(board),
+      posts: [...board.posts, post({ id: 'declinedeeee', title: 'Not for us', status: 'declined', votes: 1 })],
+      mine: { posts: [post({ id: 'waitingfffff', title: 'My new post', status: 'pending' })], comments: [], votes: [], own: ['waitingfffff'] },
+    }))
+    renderPage(client)
+    await screen.findByRole('article', { name: 'My new post' })
+    expect(titles()).not.toContain('Not for us')
+    press('Show', /Shipped \(closed\)/)
+    expect(titles()).toEqual(['Pause for a UPI payment', 'Not for us'])
   })
 })
 
