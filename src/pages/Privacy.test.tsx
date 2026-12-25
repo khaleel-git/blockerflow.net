@@ -150,4 +150,18 @@ describe('Privacy', () => {
     expect(screen.getByText(/Microsoft Store apps for the signed in/)).toBeInTheDocument()
     expect(screen.getByText(/taskkill naming it/)).toBeInTheDocument()
   })
+
+  // READ_CALENDAR comes with Android version 69: Google wants every permission named here.
+  it('says what the Android app does with the calendar', () => {
+    render(
+      <MemoryRouter>
+        <Privacy />
+      </MemoryRouter>,
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Day planner, calendar and Minimal home (Android)' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/never reads guest lists, notes or places/)).toBeInTheDocument()
+    expect(screen.getByText('Calendar (read only)')).toBeInTheDocument()
+  })
 })

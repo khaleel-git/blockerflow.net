@@ -249,6 +249,37 @@ export function Privacy() {
       </p>
 
       <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+        Day planner, calendar and Minimal home (Android)
+      </h2>
+      <p className="mt-3 text-ink-muted">
+        Versions after 1.0.38 of the Android app have the features below. What they keep stays on your
+        phone. It is not uploaded, also when you are signed in, and is not part of any report. Only the
+        daily number of blocks by Focus Mode is counted when you are signed in, as described under
+        Cloud settings sync below.
+      </p>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-muted">
+        <li>
+          <strong className="text-ink">Day planner:</strong> the blocks you plan, with their names,
+          days and times and the apps you allow.
+        </li>
+        <li>
+          <strong className="text-ink">Calendar:</strong> only if you choose to plan from your
+          calendar and allow it when Android asks. Blockerflow then reads the events of the next days
+          in the calendars on your phone: their title, time and repeat, the calendar's name, and
+          whether an event was cancelled or you declined it. Only the events you tick become focus
+          blocks. For those it keeps the title as the block's name, the time and the event's number,
+          and it looks at them again when you open the planner, to tell you if an event was moved or
+          deleted. It never changes your calendar and never reads guest lists, notes or places. The
+          calendar is not used for anything else. You can take the permission back at any time in
+          Android's settings; your blocks stay until you delete them, and blocks for a single day are
+          also cleared some time after that day.
+        </li>
+        <li>
+          <strong className="text-ink">Minimal home:</strong> your favourite apps and how the page
+          looks.
+        </li>
+      </ul>
+      <h2 className="mt-10 font-display text-xl font-semibold text-ink">
         Streaks, focus and Minimal home (Mac)
       </h2>
       <p className="mt-3 text-ink-muted">
@@ -488,6 +519,13 @@ export function Privacy() {
             <td className="py-2 pr-4">Run at startup</td>
             <td className="py-2">
               Checks after a restart that protection is on again
+            </td>
+          </tr>
+          <tr className="border-b border-outline">
+            <td className="py-2 pr-4">Calendar (read only)</td>
+            <td className="py-2">
+              Optional: turns events you choose into focus blocks in the Day planner. Asked only when
+              you use it; events stay on the phone
             </td>
           </tr>
           <tr className="border-b border-outline">
