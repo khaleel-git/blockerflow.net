@@ -96,12 +96,10 @@ export function Privacy() {
           is needed.
         </li>
         <li>
-          <strong className="text-ink">Mac:</strong> only while Block adult images is on, on macOS
-          14 or newer, and after you allow Screen Recording. Every few seconds while a browser, a
-          messenger (such as WhatsApp, Telegram, Discord, Messages or Signal) or a photo or video
-          app is in front, the main display is captured with ScreenCaptureKit, without
-          Blockerflow's own windows, and checked by a separate program inside the app,
-          blockerflow-vision.
+          <strong className="text-ink">Mac:</strong> only while Block explicit pictures is on, on
+          macOS 14 or newer, and after you allow Screen Recording. About every 2 seconds the windows of
+          the app in front are captured with ScreenCaptureKit and checked by a separate program
+          inside the app, blockerflow-vision.
         </li>
       </ul>
       <p className="mt-3 text-ink-muted">
@@ -109,7 +107,8 @@ export function Privacy() {
         logged, and apart from the one exception below they are not saved or sent. On Windows and
         Mac only scores come back to the app. On Android, when a picture is blocked, one coarse
         pixelated copy of that screen is also kept on your phone, so that you can add it to a wrong
-        block report. It is sent only if you tick it there; see Wrong block reports below. The program that runs the model
+        block report. On a Mac (from version 1.5.0) that copy is kept in memory only, for an hour at
+        most. It is sent only if you tick it there; see Wrong block reports below. The program that runs the model
         has no network code; its source is public at{' '}
         <a
           href="https://github.com/khaleel-git/blockerflow-vision"
@@ -121,7 +120,9 @@ export function Privacy() {
       </p>
       <p className="mt-3 text-ink-muted">
         Never looked at: Blockerflow itself, the lock screen and video call apps. On Windows, full
-        screen games and presentations are not looked at either. On Android, call screens inside
+        screen games and presentations are not looked at either. On a Mac, password managers, AI
+        chats, office and reading apps and simple tools such as the calculator and the calendar are
+        left out too. On Android, call screens inside
         chat apps, home screens, keyboards, cameras, the phone app and simple tools such as clocks
         and calculators are left out too.
       </p>
@@ -247,6 +248,47 @@ export function Privacy() {
         it can read it; a copy in Google Drive is kept by Google under your Google account.
       </p>
 
+      <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+        Streaks, focus and Minimal home (Mac)
+      </h2>
+      <p className="mt-3 text-ink-muted">
+        From version 1.5.0 the Mac app has the features below. What they keep stays in files on your
+        Mac. It is not uploaded, also when you are signed in, and is not part of any report. Only the
+        daily number of blocks by Focus Mode is counted when you are signed in, as described under
+        Cloud settings sync below.
+      </p>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-muted">
+        <li>
+          <strong className="text-ink">Progress tab:</strong> the same clean streak, personal streak
+          and screen time per app and day as on Android, described above, with the same backup file.
+          Off until you press Turn on. Screen time is kept for 30 days, and you can delete all of it
+          in the app.
+        </li>
+        <li>
+          <strong className="text-ink">Day planner:</strong> the blocks you plan, with their names,
+          times and the apps and websites you allow.
+        </li>
+        <li>
+          <strong className="text-ink">My hours:</strong> your activities, their weekly goals and
+          the time you spent on them.
+        </li>
+        <li>
+          <strong className="text-ink">Calendar:</strong> only if you switch it on and macOS asks
+          you first. Blockerflow reads the events of the calendars you choose to show them in the
+          planner. It never changes your calendar. It stores the events that became focus blocks,
+          the words of your rules that turn events into blocks, and which events you took out
+          again.
+        </li>
+        <li>
+          <strong className="text-ink">Minimal home:</strong> your favourite apps and websites and
+          those you want to pause before opening.
+        </li>
+      </ul>
+      <p className="mt-3 text-ink-muted">
+        While a focus block or Minimal home limits websites, the app looks at the address of the
+        front browser tab to decide whether it is allowed. The address is not kept.
+      </p>
+
       <h2 className="mt-10 font-display text-xl font-semibold text-ink">What leaves your device</h2>
       <p className="mt-3 text-ink-muted">
         Apart from the anonymous usage statistics below, the block list downloads described above
@@ -277,10 +319,11 @@ export function Privacy() {
         and is emailed to support@blockerflow.net together with your account.
       </p>
       <p className="mt-3 text-ink-muted">
-        For a picture block on Android, the report also shows the picture check's numbers (the app,
+        For a picture block on Android or Mac, the report also shows the picture check's numbers (the app,
         the body part it saw and its scores, never the picture) and, if you tick Attach a pixelated
         screenshot, a coarse pixelated copy of the screen at the moment of the block. That copy is
-        made on your phone, so no details can be made out, and it is sent only if you tick it. On
+        made on your device, so no details can be made out, and it is sent only if you tick it. On
+        a Mac it is kept in memory only, for an hour at most. On
         the phone only the newest copy is kept, in Blockerflow's own storage. It is deleted once it
         is sent, is replaced at the next picture block, and can be added to a report only within an
         hour of the block. If you move to a new phone with
@@ -325,8 +368,8 @@ export function Privacy() {
         Your partner first confirms their address with a code; the server keeps a hash of the
         confirmed address. The emails name you by your first name and say which protection you want
         to switch off. Your partner also gets an email when you choose the Time Delay because they
-        did not answer, when protection or uninstall protection on your phone has been off for more
-        than 30 minutes, when the phone ran without protection after a restart, and when your
+        did not answer, when protection on your phone or Mac or uninstall protection on your phone
+        has been off for more than 30 minutes, when the phone ran without protection after a restart, and when your
         Android phone has not checked in for 2 days, with the date it was last seen. These emails
         never say which site, app or search was blocked.
       </p>
@@ -475,7 +518,7 @@ export function Privacy() {
         Automation, the tray icon and starting with Windows need. It asks for no extra permission,
         and the picture check shows no capture prompt. The Mac app asks macOS for Screen Recording
         (the picture check), Automation for each supported browser (reading the front tab's
-        address), and may ask for your password to set up its local proxy and certificate.
+        address), Calendar only if you switch the calendar on in the Day planner, and may ask for your password to set up its local proxy and certificate.
       </p>
 
       <h2 className="mt-10 font-display text-xl font-semibold text-ink">No sale of data</h2>

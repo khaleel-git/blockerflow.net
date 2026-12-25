@@ -101,7 +101,7 @@ describe('guide articles', () => {
     expect(screen.getByRole('heading', { name: 'Quitting, and if the internet stops' })).toBeInTheDocument()
     const net = screen.getAllByRole('note').filter((n) => n.textContent?.includes('networksetup -setwebproxystate Wi-Fi off'))
     expect(net).toHaveLength(1)
-    expect(document.body.textContent).toContain('Version 1.2.9')
+    expect(document.body.textContent).toContain('Version 1.5.0, 93 MB')
   })
 
   it('offers the Mac uninstaller as a download and as one Terminal command', () => {
@@ -111,6 +111,12 @@ describe('guide articles', () => {
     expect(MAC_UNINSTALLER_URL).toMatch(/\/mac-v[\d.]+\/Uninstall-Blockerflow\.zip$/)
     expect(MAC_UNINSTALL_COMMAND).toMatch(/^bash -c "\$\(curl -fsSL https:\/\/github\.com\/khaleel-git\/blockerflow\.net\/releases\/download\/mac-v[\d.]+\/uninstall-blockerflow\.sh\)"$/)
     expect(screen.getAllByRole('note').filter((n) => n.textContent?.includes(MAC_UNINSTALL_COMMAND))).toHaveLength(1)
+  })
+
+  it('tells Mac users that 1.2.9 and older get no new lists, and what stays on the Mac (1.5.0)', () => {
+    renderAt(MAC_GUIDE_PATH)
+    expect(document.body.textContent).toContain('versions 1.2.9 and older stopped getting new lists on 12 December 2026')
+    expect(document.body.textContent).toContain('stay on this Mac. They are not uploaded')
   })
 
   it('explains the macOS 14 startup fix of Mac 1.2.9', () => {

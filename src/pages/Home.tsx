@@ -56,7 +56,7 @@ const FEATURES = [
 const PICTURE_CHECK = [
   { os: 'Android', when: 'Android 11 or newer, while Block adult content is on and after you accept its disclosure.' },
   { os: 'Windows', when: 'Built into Block adult content. The window in front is checked; no extra permission.' },
-  { os: 'Mac', when: 'macOS 14 or newer, with Block adult images on and Screen Recording allowed.' },
+  { os: 'Mac', when: 'macOS 14 or newer, with Block explicit pictures on and Screen Recording allowed.' },
 ]
 
 const HOME_SCHEMA = {

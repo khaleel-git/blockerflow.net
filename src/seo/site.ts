@@ -4,9 +4,9 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=eu.
 export const MAC_GUIDE_PATH = '/guides/how-to-install-blockerflow-on-mac/'
 /** The Microsoft Store listing for the Windows app. */
 export const WINDOWS_STORE_URL = 'https://apps.microsoft.com/store/detail/9MSPSNKXFG4W?cid=DevShareMCLPCS'
-const MAC_RELEASE = 'https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.2.9'
-/** The .dmg attached to the mac-v1.2.9 GitHub release of this repository. */
-export const MAC_DOWNLOAD_URL = `${MAC_RELEASE}/Blockerflow-mac-1.2.9.dmg`
+const MAC_RELEASE = 'https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.5.0'
+/** The .dmg attached to the mac-v1.5.0 GitHub release of this repository. */
+export const MAC_DOWNLOAD_URL = `${MAC_RELEASE}/Blockerflow-mac-1.5.0.dmg`
 /** The uninstaller on the same release: an app with a window, and the same script for Terminal. */
 export const MAC_UNINSTALLER_URL = `${MAC_RELEASE}/Uninstall-Blockerflow.zip`
 export const MAC_UNINSTALL_COMMAND = `bash -c "$(curl -fsSL ${MAC_RELEASE}/uninstall-blockerflow.sh)"`

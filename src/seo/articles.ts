@@ -1280,7 +1280,7 @@ export const ARTICLES: Article[] = [
     download: {
       label: 'Download Blockerflow for Mac',
       href: MAC_DOWNLOAD_URL,
-      note: 'Version 1.2.9, 73 MB, macOS 12.3 or later (14 or later for the image check), Apple silicon and Intel.',
+      note: 'Version 1.5.0, 93 MB, macOS 12.3 or later (14 or later for the image check), Apple silicon and Intel.',
     },
     sections: [
       {
@@ -1313,27 +1313,27 @@ export const ARTICLES: Article[] = [
         paragraphs: [
           'Blockerflow installs a certificate called Blockerflow CA in your keychain and sets itself as the system proxy. macOS may ask for your password. Allow it: without the certificate HTTPS sites cannot be filtered. The certificate is created on your Mac and only used to read the address of searches on Google, Bing and other search engines, so adult searches can be blocked and SafeSearch stays on.',
           'Social sites are never decrypted. Instagram Reels and Explore, Facebook Reels, YouTube Shorts and Snapchat Spotlight are blocked from the address of the tab you are looking at, in Chrome, Brave, Edge, Vivaldi, Opera and Safari. The first time, macOS asks whether Blockerflow may control your browser: allow it, or these switches cannot work. Firefox is not covered.',
-          'Blockerflow runs from the menu bar and has no Dock icon. The card at the top of the Blocking tab shows whether the filter is really running: if it says Protection is off, press Turn on. Switch on what you want blocked, then choose who approves changes: Myself, Time Delay, a Friend or the AI Coach. Signing in with Google is optional. It is only needed for Friend and AI Coach, and it backs up the settings of this Mac to your account, separately from your other devices. Since version 1.2.1, when you choose a Friend they first get an email with a six digit code and share it with you only if they agree, so a mistyped or made up address can no longer be saved. If an unlock email never arrives, the Friend dialog lets you wait 24 hours instead of being stuck.',
+          'Blockerflow runs from the menu bar and has no Dock icon. The card at the top of the Blocking tab shows whether the filter is really running: if it says Protection is off, press Turn on. Switch on what you want blocked, then choose who approves changes: Myself, Time Delay, a Password, a Friend or the AI Coach. Signing in with Google is optional. It is only needed for Friend and AI Coach, and it backs up the settings of this Mac to your account, separately from your other devices. Since version 1.2.1, when you choose a Friend they first get an email with a six digit code and share it with you only if they agree, so a mistyped or made up address can no longer be saved. If an unlock email never arrives, the Friend dialog lets you wait 24 hours instead of being stuck.',
         ],
       },
       {
-        heading: 'Block adult images (macOS 14 or later)',
+        heading: 'Block explicit pictures (macOS 14 or later)',
         paragraphs: [
-          'Since version 1.1.0 Blockerflow can also check the screen for explicit pictures and video, which the web filter cannot judge: a video in WhatsApp, a picture in Photos, or an image on a page whose address says nothing. It is on by default, next to Block adult content. While a browser, messenger, Photos, Preview or a video player is in front, Blockerflow takes a screenshot about every 2 seconds and a model on your Mac checks it, on the graphics chip where it can. A screen that has not changed is not checked again, so it uses little power. Nothing is saved or sent anywhere.',
-          'When something explicit is found, Blockerflow closes the tab (Chrome, Brave, Edge, Vivaldi, Opera and Safari) or hides the app, and covers the screen with the block screen. A second switch, Block suggestive images, adds lingerie and swimwear; it also blocks beach and gym photos. Turning either switch off needs your accountability partner.',
+          'Since version 1.1.0 Blockerflow can also check the screen for explicit pictures and video, which the web filter cannot judge: a video in WhatsApp, a picture in Photos, or an image on a page whose address says nothing. Since version 1.5.0 the switch is called Block explicit pictures and is off on a new install; if you had the app before, it stays as it was. While you use an app, Blockerflow takes a picture of that app\'s windows every few seconds and a model on your Mac checks it, on the graphics chip where it can. A screen that has not changed is not checked again, so it uses little power. Nothing is saved or sent anywhere.',
+          'When something explicit is found, Blockerflow closes the tab (Chrome, Brave, Edge, Vivaldi, Opera and Safari) or hides the app, and covers the screen with the block screen. A second switch, Block suggestive images, adds lingerie and swimwear; it also blocks beach and gym photos. Turning either switch off needs your accountability partner. Since version 1.5.0 a picture the check is not sure about is only covered with the word Hidden, and nothing is closed.',
           'Since version 1.2.5 the check depends on the site in front. On YouTube, Facebook, Instagram, Threads and TikTok, which remove nudity themselves, a picture is blocked only when one look is very sure, so phone teardown, repair and similar videos are left alone. On Reddit, X, Telegram Web and the Telegram apps, which allow porn, one strong look is enough. Blockerflow reads the site from the front tab in Safari and the Chromium browsers, as it already does to block sites; in Firefox the normal rules apply.',
           'It is not perfect. It can miss pictures and it can block ordinary ones, so keep the web filter on as well. Version 1.1.2 blocks far fewer ordinary photos: before, a photo the model was unsure about, such as swimwear or gym clothes, could be blocked just by staying on screen for a few seconds. In a test with 50 ordinary photos of people in swimwear, sportswear and evening wear, half of the wrong blocks are gone. The model can still be confidently wrong, for example about a shirtless man. The model is NudeNet 320n, which is licensed under the AGPL-3.0. Since version 1.2 it runs in a small separate program, blockerflow-vision, whose source code is public on GitHub (github.com/khaleel-git/blockerflow-vision). It still runs only on your Mac.',
         ],
         steps: [
-          'The first time Blockerflow starts, macOS asks to allow Screen Recording. Allow it under System Settings, Privacy & Security.',
-          'Quit Blockerflow from the menu bar icon and open it again. The Block adult images switch on the Blocking tab is on by default. While Screen Recording is still missing, the line under the switch says so; click it to open the right page in System Settings.',
+          'Switch on Block explicit pictures on the Blocking tab. macOS asks to allow Screen Recording. Allow it under System Settings, Privacy & Security.',
+          'Quit Blockerflow from the menu bar icon and open it again. While Screen Recording is still missing, the line under the switch says so; click it to open the right page in System Settings.',
           'The first time a browser tab is closed, macOS asks whether Blockerflow may control that browser. Allow it, or the app is hidden instead of the tab closed.',
         ],
         notice: {
-          title: 'Block adult images will not turn on, or keeps asking for Screen Recording?',
+          title: 'Block explicit pictures will not turn on, or keeps asking for Screen Recording?',
           body: 'This happens most often after an update: macOS treats the new version as a different app and forgets the permission, even though Blockerflow is still switched on in System Settings. Open Terminal and run this one command. It resets the permission and restarts Blockerflow:',
           command: 'tccutil reset ScreenCapture eu.khaleel.blockerflow; killall Blockerflow; sleep 1; open /Applications/Blockerflow.app',
-          after: 'Then switch Block adult images on, allow Screen Recording when macOS asks, quit Blockerflow from the menu bar icon and open it again from Applications.',
+          after: 'Then switch Block explicit pictures on, allow Screen Recording when macOS asks, quit Blockerflow from the menu bar icon and open it again from Applications.',
         },
       },
       {
@@ -1360,6 +1360,9 @@ export const ARTICLES: Article[] = [
         heading: 'Update',
         paragraphs: [
           'Uninstall Protection locks the app so it cannot be replaced. Turn it off in Settings first. Your accountability partner may ask you to confirm.',
+          'Version 1.5.0 brings the block lists up to date again: versions 1.2.9 and older stopped getting new lists on 12 December 2026, so please update. It adds a Focus tab with a day planner, only allowed apps and websites, your calendar and My hours, a calm start page called Minimal home, a Progress tab with your streak and screen time, short locks after adult content, a Password partner and a longer Time Delay, a better picture check and a new look.',
+          'The planner, your hours, your streak, your screen time and Minimal home stay on this Mac. They are not uploaded, also when you are signed in.',
+          'Good to know in version 1.5.0: Blockerflow cannot read the tabs of Firefox, so there it can allow or block only whole websites. An app that is covered during a focus block can go on playing sound.',
           'Version 1.2.9 fixes a startup problem on macOS 14 and older: version 1.2.8 did not open there at all. If Blockerflow did nothing when you opened it, download it again.',
           'Version 1.2.8 turns Block image & video search into Force SafeSearch: image and video searches on Google, Bing and DuckDuckGo open with SafeSearch on instead of being blocked, so searches like recipes or Bible verses work while explicit results stay hidden. Image and video search on Yahoo and Yandex is still blocked. It also counts porn studio and site names as strong signs of adult content, and comes with a security update.',
           'Version 1.2.7 makes every block screen say what was blocked, why and which rule did it, and adds Wrongly blocked? Report it to the full screen block. The website Blocklist now takes only websites, such as example.com or example.com/page: an entry matches anywhere in an address, so a single word such as test also blocked pages like business.facebook.com/latest. A word saved before now blocks nothing and is marked in the list so you can remove it.',
@@ -1367,7 +1370,7 @@ export const ARTICLES: Article[] = [
         ],
         steps: [
           'To update, quit Blockerflow from the menu bar icon, open the new .dmg and drag the app over the old one.',
-          'After an update, macOS may ask for Screen Recording again for Block adult images. If it will not turn on, use the command in the box in the Block adult images section above.',
+          'After an update, macOS may ask for Screen Recording again for Block explicit pictures. If it will not turn on, use the command in the box in the Block explicit pictures section above.',
         ],
       },
       {
