@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { AppRoutes } from '../AppRoutes'
 import { ARTICLES } from '../seo/articles'
 import { ROUTE_META } from '../seo/routes'
-import { DONATE_URL, MAC_DOWNLOAD_URL, MAC_GUIDE_PATH, MAC_UNINSTALLER_URL, MAC_UNINSTALL_COMMAND } from '../seo/site'
+import { DONATE_URL, MAC_ALLOW_UNINSTALLER_COMMAND, MAC_DOWNLOAD_URL, MAC_GUIDE_PATH, MAC_UNINSTALLER_URL, MAC_UNINSTALL_COMMAND } from '../seo/site'
 
 function renderAt(path: string) {
   return render(
@@ -89,11 +89,11 @@ describe('guide articles', () => {
   it('shows the Screen Recording reset command exactly once, for people whose image check will not turn on', () => {
     renderAt(MAC_GUIDE_PATH)
     const notes = screen.getAllByRole('note')
-    expect(notes).toHaveLength(4) // damaged warning, Screen Recording reset, no internet after deleting, uninstall
+    expect(notes).toHaveLength(5) // damaged warning, Screen Recording reset, no internet after deleting, uninstall, uninstaller not opened
     const reset = notes.filter((n) => n.textContent?.includes('tccutil reset ScreenCapture eu.khaleel.blockerflow'))
     expect(reset).toHaveLength(1)
     expect(document.body.textContent?.match(/tccutil reset ScreenCapture/g)?.length).toBe(1)
-    expect(screen.getAllByRole('button', { name: 'Copy' })).toHaveLength(4)
+    expect(screen.getAllByRole('button', { name: 'Copy' })).toHaveLength(5)
   })
 
   it('tells Mac users how to get the internet back after deleting the running app (1.2.4)', () => {
@@ -102,6 +102,13 @@ describe('guide articles', () => {
     const net = screen.getAllByRole('note').filter((n) => n.textContent?.includes('networksetup -setwebproxystate Wi-Fi off'))
     expect(net).toHaveLength(1)
     expect(document.body.textContent).toContain('Version 1.5.0, 93 MB')
+  })
+
+  it('shows the command that allows the Mac uninstaller when macOS does not open it', () => {
+    renderAt(MAC_GUIDE_PATH)
+    expect(screen.getByRole('heading', { name: 'macOS does not open the uninstaller' })).toBeInTheDocument()
+    expect(MAC_ALLOW_UNINSTALLER_COMMAND).toContain('xattr -cr ~/Downloads/"Uninstall Blockerflow.app"')
+    expect(screen.getAllByRole('note').filter((n) => n.textContent?.includes(MAC_ALLOW_UNINSTALLER_COMMAND))).toHaveLength(1)
   })
 
   it('offers the Mac uninstaller as a download and as one Terminal command', () => {

@@ -1,5 +1,5 @@
 import type { VideoKey } from './videos'
-import { MAC_DOWNLOAD_URL, MAC_UNINSTALLER_URL, MAC_UNINSTALL_COMMAND } from './site'
+import { MAC_ALLOW_UNINSTALLER_COMMAND, MAC_DOWNLOAD_URL, MAC_UNINSTALLER_URL, MAC_UNINSTALL_COMMAND } from './site'
 import { WINDOWS_UNINSTALL_ARTICLE } from './articleWindowsUninstall'
 import { WINDOWS_HARDENING_ARTICLE } from './articleWindowsHardening'
 
@@ -1382,7 +1382,7 @@ export const ARTICLES: Article[] = [
         ],
         steps: [
           'If Uninstall Protection is on, open Blockerflow and turn it off in Settings. Your accountability partner may ask you to confirm.',
-          'Download the uninstaller and open the .zip, then right click Uninstall Blockerflow and choose Open. If macOS refuses, open System Settings, Privacy & Security, and choose Open Anyway.',
+          'Download the uninstaller and open the .zip, then open Uninstall Blockerflow. If macOS says Not Opened, choose Done, not Move to Bin, and use the command in the next section.',
           'Choose Remove Everything, or Keep Settings if you plan to install Blockerflow again. macOS may ask for your password.',
           'If an app that was open has no internet afterwards, quit it and open it again.',
         ],
@@ -1396,6 +1396,18 @@ export const ARTICLES: Article[] = [
           body: 'This does the same without the macOS warning. It asks before it removes anything:',
           command: MAC_UNINSTALL_COMMAND,
           after: 'Type y and press Return to go on.',
+        },
+      },
+      {
+        heading: 'macOS does not open the uninstaller',
+        paragraphs: [
+          'macOS may say that Apple could not verify that Uninstall Blockerflow is free of malware. It shows this for apps that are not notarized by Apple, and Blockerflow is distributed without an Apple Developer licence. Choose Done, not Move to Bin.',
+        ],
+        notice: {
+          title: '"Uninstall Blockerflow" Not Opened?',
+          body: 'With Uninstall Blockerflow in your Downloads folder, open Terminal and run this. It allows only this one app and opens it:',
+          command: MAC_ALLOW_UNINSTALLER_COMMAND,
+          after: 'If macOS asks whether Terminal may use your Downloads folder, choose Allow. Without Terminal: open System Settings, Privacy & Security, scroll down and choose Open Anyway.',
         },
       },
     ],

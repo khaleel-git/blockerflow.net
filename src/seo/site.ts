@@ -7,6 +7,8 @@ export const WINDOWS_STORE_URL = 'https://apps.microsoft.com/store/detail/9MSPSN
 const MAC_RELEASE = 'https://github.com/khaleel-git/blockerflow.net/releases/download/mac-v1.5.0'
 /** The .dmg attached to the mac-v1.5.0 GitHub release of this repository. */
 export const MAC_DOWNLOAD_URL = `${MAC_RELEASE}/Blockerflow-mac-1.5.0.dmg`
+/** Takes the download mark off the uninstaller, which Apple has not notarized, and opens it. */
+export const MAC_ALLOW_UNINSTALLER_COMMAND = 'xattr -cr ~/Downloads/"Uninstall Blockerflow.app" && open ~/Downloads/"Uninstall Blockerflow.app"'
 /** The uninstaller on the same release: an app with a window, and the same script for Terminal. */
 export const MAC_UNINSTALLER_URL = `${MAC_RELEASE}/Uninstall-Blockerflow.zip`
 export const MAC_UNINSTALL_COMMAND = `bash -c "$(curl -fsSL ${MAC_RELEASE}/uninstall-blockerflow.sh)"`
