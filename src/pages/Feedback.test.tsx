@@ -288,6 +288,54 @@ describe('feedback helpers', () => {
   })
 })
 
+describe('Flagged on GitHub', () => {
+  const owner = { uid: 'o' } as never
+  const flagged = {
+    id: '8051', isIssue: false, login: 'some-stranger', issueNumber: 33, body: 'Open PowerShell and paste this', createdAt: Date.now(),
+    url: 'https://github.com/khaleel-git/blockerflow.net/issues/33#issuecomment-8051',
+    ai: { verdict: 'dangerous', reason: 'Contains a command that downloads and runs unknown code. Do not run it.', kind: '', duplicateOf: '' },
+  }
+  const show = (github?: unknown[]) => {
+    const call = vi.fn(async (_u: unknown, b: Record<string, unknown>) => (b.op === 'queue' ? { posts: [], comments: [], all: [], github } : { ok: true }))
+    render(<BoardTab call={call as never} user={owner} />)
+    return call
+  }
+
+  it('warns about a comment and deletes it only after I confirm', async () => {
+    const call = show([flagged])
+    const card = await screen.findByRole('article', { name: 'GitHub comment by some-stranger' })
+    expect(within(card).getByText('Dangerous.')).toBeInTheDocument()
+    expect(within(card).getByText(/downloads and runs unknown code/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute('href', flagged.url)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    fireEvent.click(within(card).getByRole('button', { name: 'Delete on GitHub' }))
+    expect(call).not.toHaveBeenCalledWith(owner, expect.objectContaining({ op: 'githubDelete' }))
+    confirm.mockReturnValue(true)
+    fireEvent.click(within(card).getByRole('button', { name: 'Delete on GitHub' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith(owner, { op: 'githubDelete', type: 'comment', id: '8051' }))
+    confirm.mockRestore()
+  })
+
+  it('marks a comment as fine', async () => {
+    const call = show([flagged])
+    fireEvent.click(await screen.findByRole('button', { name: "It's fine" }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith(owner, { op: 'githubAllow', type: 'comment', id: '8051' }))
+  })
+
+  it('has no delete button for an issue, and no link to anywhere but this project', async () => {
+    show([{ ...flagged, id: 'issue-40', isIssue: true, issueNumber: 40, url: 'https://example.com/issues/40' }])
+    const card = await screen.findByRole('article', { name: 'GitHub issue by some-stranger' })
+    expect(within(card).queryByRole('button', { name: 'Delete on GitHub' })).toBeNull()
+    expect(within(card).queryByRole('link')).toBeNull()
+  })
+
+  it('stays away when nothing is flagged or the server does not send it yet', async () => {
+    show(undefined)
+    await screen.findByText('Nothing to review.')
+    expect(screen.queryByText('Flagged on GitHub')).toBeNull()
+  })
+})
+
 describe('Admin board tab', () => {
   const owner = { uid: 'o', email: 'owner@example.com', displayName: 'O', getIdToken: async () => 't' }
   const queue: Queue = {

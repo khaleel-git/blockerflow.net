@@ -10,7 +10,9 @@ import { PLATFORM_NAMES, safeIssueUrl, statusLabel, type Comment, type Post } fr
 type Ai = { verdict: string; reason: string; kind: string; duplicateOf: string } | null
 export type AdminPost = Post & { email: string; uid: string; ai: Ai; githubPending: boolean; mergedInto: string }
 export type AdminComment = Comment & { email: string; uid: string; ai: Ai; postTitle: string }
-export interface Queue { posts: AdminPost[]; comments: AdminComment[]; all: AdminPost[] }
+/** Something a stranger wrote directly on GitHub that the check did not like. It is already public there. */
+export interface GithubFlag { id: string; isIssue: boolean; login: string; issueNumber: number; url: string; body: string; ai: NonNullable<Ai>; createdAt: number }
+export interface Queue { posts: AdminPost[]; comments: AdminComment[]; all: AdminPost[]; github?: GithubFlag[] }
 export type FeedbackCall = <T>(user: DashboardUser, body: Record<string, unknown>) => Promise<T>
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -75,6 +77,17 @@ export function BoardTab({ call, user }: { call: FeedbackCall; user: DashboardUs
       {note && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{note}</p>}
       {err && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{err}</p>}
 
+      {!!q.github?.length && (
+        <section aria-label="Flagged on GitHub" className="space-y-3">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600"><path d="M12 9v4m0 4h.01M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
+            Flagged on GitHub
+            <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs text-rose-800">{q.github.length}</span>
+          </h2>
+          {q.github.map((g) => <FlaggedOnGithub key={g.id} g={g} busy={busy} run={run} />)}
+        </section>
+      )}
+
       <section aria-label="Waiting for review" className="space-y-3">
         <h2 className="text-lg font-semibold">Waiting for review</h2>
         {q.posts.length + q.comments.length === 0 && <p className="rounded-3xl bg-surface p-6 text-center text-ink-muted">Nothing to review.</p>}
@@ -104,6 +117,33 @@ export function BoardTab({ call, user }: { call: FeedbackCall; user: DashboardUs
 }
 
 type Run = (key: string, body: Record<string, unknown>, done?: (r: unknown) => void) => Promise<void>
+
+const PROJECT_URL = /^https:\/\/github\.com\/khaleel-git\/blockerflow\.net\/(issues|pull)\/\d+(#[\w-]+)?$/
+
+function FlaggedOnGithub({ g, busy, run }: { g: GithubFlag; busy: string | null; run: Run }) {
+  const what = g.isIssue ? 'issue' : 'comment'
+  const verdict = g.ai.verdict.replace('_', ' ')
+  return (
+    <article aria-label={`GitHub ${what} by ${g.login}`} className="rounded-3xl bg-surface p-5 ring-1 ring-rose-200">
+      <p className="text-xs text-ink-muted">
+        {g.isIssue ? `New issue #${g.issueNumber}` : `Comment on issue #${g.issueNumber}`} · {g.login} · {new Date(g.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · already public
+      </p>
+      <p className={cx('mt-2 rounded-xl px-3 py-2 text-sm', g.ai.verdict === 'unsure' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-800')}>
+        <b>{verdict[0].toUpperCase() + verdict.slice(1)}.</b> {g.ai.reason}
+      </p>
+      <p className="mt-3 whitespace-pre-line break-words text-sm">{g.body}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {!g.isIssue && (
+          <Btn tone="danger" disabled={!!busy} onClick={() => window.confirm(`Delete this comment by ${g.login} on GitHub? This cannot be undone.`) && run(g.id, { op: 'githubDelete', type: 'comment', id: g.id })}>Delete on GitHub</Btn>
+        )}
+        <Btn tone="outline" disabled={!!busy} onClick={() => run(g.id, { op: 'githubAllow', type: 'comment', id: g.id })}>It's fine</Btn>
+        {PROJECT_URL.test(g.url) && (
+          <a href={g.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-outline bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-primary-bg">Open on GitHub</a>
+        )}
+      </div>
+    </article>
+  )
+}
 
 function PendingPost({ p, busy, run, titleOf, all }: { p: AdminPost; busy: string | null; run: Run; titleOf: (id: string) => string; all: AdminPost[] }) {
   const [editing, setEditing] = useState(false)
