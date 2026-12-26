@@ -6,7 +6,7 @@ export function Privacy() {
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 [overflow-wrap:anywhere]">
       <h1 className="font-display text-3xl font-bold text-ink">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-ink-muted">Last updated: 25 December 2026</p>
+      <p className="mt-2 text-sm text-ink-muted">Last updated: 26 December 2026</p>
 
       <p className="mt-8 text-ink-muted">
         This policy describes what Blockerflow reads, what stays on your device, and what leaves
@@ -43,6 +43,11 @@ export function Privacy() {
         <li>
           On-screen accessibility content, such as detecting a Reels or Shorts feed, inspected
           locally in memory
+        </li>
+        <li>
+          On Android, only if you add your own keywords to the Blocklist: the text on the screen of
+          the app in front, messages included, and in notifications, to find your keywords; see Your
+          own keywords below
         </li>
         <li>
           On Windows, the address bar of the browser in front and the name of the app in front,
@@ -140,7 +145,7 @@ export function Privacy() {
       <p className="mt-3 text-ink-muted">
         To block Telegram channels and chats that keep showing explicit pictures, Blockerflow reads
         the name at the top of an open chat and the line under it (such as "12K subscribers" or
-        "5 members"). Messages are never read.
+        "5 members"). Messages are not read for this; only your own keywords, if you add any, are looked for in them (see Your own keywords below).
       </p>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-muted">
         <li>
@@ -164,6 +169,17 @@ export function Privacy() {
           are only looked at by the picture check.
         </li>
       </ul>
+
+      <h3 className="mt-6 font-display text-lg font-semibold text-ink">Your own keywords (Android)</h3>
+      <p className="mt-3 text-ink-muted">
+        You can add your own keywords to the Blocklist (from version 1.0.38). Only then, Blockerflow
+        looks for them in web pages, in the text on the screen of the app in front, which can include
+        messages, and in notifications, and blocks what shows one. It does not look in Settings, in
+        the phone app or at what is on the keyboard. The text is compared in memory on your phone and
+        is never saved or sent. Your keywords are kept on your phone and are not uploaded, also when
+        you are signed in. If you report such a block as wrong, the report names the keyword, and you
+        see it before you send it.
+      </p>
 
       <h3 className="mt-6 font-display text-lg font-semibold text-ink">Remembered chats</h3>
       <p className="mt-3 text-ink-muted">
@@ -248,11 +264,41 @@ export function Privacy() {
         it can read it; a copy in Google Drive is kept by Google under your Google account.
       </p>
 
+      <h2 className="mt-10 font-display text-xl font-semibold text-ink">Limits (Android)</h2>
+      <p className="mt-3 text-ink-muted">
+        From version 1.0.39 you can limit social apps such as Instagram, TikTok, Facebook, X, Snapchat,
+        Reddit, Pinterest, LinkedIn and Threads. Every limit is off until you switch it on.
+      </p>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-muted">
+        <li>
+          <strong className="text-ink">Posts per feed:</strong> Blockerflow looks at how the feed on
+          the screen is built and how far you scrolled, to count posts, videos or screens. It does not
+          save which posts you saw.
+        </li>
+        <li>
+          <strong className="text-ink">Time and opens per day, wait and hours:</strong> for these it
+          keeps how long and how often each limited app was open today, and when it was last on the
+          screen, so that a short break is not counted as a new visit. This is kept in one private file
+          on your phone and starts at zero every day. It is separate from screen time, so deleting your
+          screen time gives no new minutes.
+        </li>
+        <li>
+          <strong className="text-ink">Working or not:</strong> it remembers on your phone for which
+          installed version of an app the feed was recognised. If an app has changed, Tell us sends the
+          app's name and version, your phone model and the Android and Blockerflow version, only when
+          you press it, in the same way as a wrong block report.
+        </li>
+      </ul>
+      <p className="mt-3 text-ink-muted">
+        What you used is not uploaded. If you are signed in, the limits you chose are saved with your
+        other settings; see Cloud settings sync below.
+      </p>
+
       <h2 className="mt-10 font-display text-xl font-semibold text-ink">
         Day planner, calendar and Minimal home (Android)
       </h2>
       <p className="mt-3 text-ink-muted">
-        Versions after 1.0.38 of the Android app have the features below. What they keep stays on your
+        From version 1.0.39 the Android app has the features below. What they keep stays on your
         phone. It is not uploaded, also when you are signed in, and is not part of any report. Only the
         daily number of blocks by Focus Mode is counted when you are signed in, as described under
         Cloud settings sync below.
@@ -355,10 +401,11 @@ export function Privacy() {
         screenshot, a coarse pixelated copy of the screen at the moment of the block. That copy is
         made on your device, so no details can be made out, and it is sent only if you tick it. On
         a Mac it is kept in memory only, for an hour at most. On
-        the phone only the newest copy is kept, in Blockerflow's own storage. It is deleted once it
-        is sent, is replaced at the next picture block, and can be added to a report only within an
-        hour of the block. If you move to a new phone with
-        Android's phone to phone transfer, it may be copied there with the app's other data. On the
+        the phone only the newest copy is kept, in Blockerflow's own storage. It is deleted once it is sent, is replaced at the next picture block, and can be added to a
+        report only within an hour of the block. From version 1.0.39 it is deleted within about an hour
+        in any case (if the phone is off then, when it is on again) and is left out of Android's phone
+        to phone transfer. In version 1.0.38 it stays until it is sent or replaced, and such a transfer
+        may copy it with the app's other data. On the
         server only the support team can see it, and it is deleted after 30 days. It is not emailed.
       </p>
       <p className="mt-3 text-ink-muted">
@@ -418,8 +465,7 @@ export function Privacy() {
         </li>
         <li>
           <strong className="text-ink">One record per device:</strong> each phone or computer you
-          sign in on has its own record with its settings (blocking switches, blocklist and
-          allowlist entries, the apps you blocked, newly installed apps that were blocked
+          sign in on has its own record with its settings (blocking switches, the limits you set for social apps, blocklist and allowlist entries, the apps you blocked, newly installed apps that were blocked
           automatically, browsers you allowed, your accountability partner mode and email, if you've
           set one), the platform (Android, Mac or Windows), the device model (for example "Pixel 8"
           or "MacBook Air"), the system and app version, and when it was first and last seen. A
@@ -478,8 +524,7 @@ export function Privacy() {
               Read on-screen content to detect and block, on the phone only: web addresses and,
               on sites it does not know, page text; what you type in search boxes in browsers and
               apps (in-app search history); which app is open and for how long (screen time); the
-              names of groups and channels you open; the names and text of posts in X; pictures
-              on screen (Android 11 and newer); and the Settings screens you open during setup
+              names of groups and channels you open; the names and text of posts in X; the text on the screen of any app, only if you add your own keywords; how far you scrolled in a feed you limit; pictures on screen (Android 11 and newer); and the Settings screens you open during setup
             </td>
           </tr>
           <tr className="border-b border-outline">

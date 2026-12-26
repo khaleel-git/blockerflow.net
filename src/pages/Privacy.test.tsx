@@ -62,6 +62,21 @@ describe('Privacy', () => {
     expect(screen.getByText(/Gemini API to draft a reply/)).toBeInTheDocument()
   })
 
+  // New since Android 1.0.38 (68): what 1.0.39 (73) reads and keeps. 73 has no limits for YouTube.
+  it('covers own keywords, the limits and the screenshot that deletes itself', () => {
+    render(
+      <MemoryRouter>
+        <Privacy />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('heading', { name: 'Your own keywords (Android)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Limits (Android)' })).toBeInTheDocument()
+    expect(screen.getByText(/you can limit social apps/)).not.toHaveTextContent('YouTube')
+    expect(screen.queryByText(/Messages are never read/)).not.toBeInTheDocument()
+    expect(screen.getByText(/From version 1\.0\.39 it is deleted within about an hour/)).toBeInTheDocument()
+    expect(screen.getByText(/the limits you set for social apps/)).toBeInTheDocument()
+  })
+
   it('sets the document title', () => {
     render(
       <MemoryRouter>
